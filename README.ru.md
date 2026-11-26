@@ -4,7 +4,7 @@
 
 **Коллекция [Agent Skills](https://agentskills.io) для AI-агентов** — стандарты кода, дисциплина тестирования, архитектурные паттерны, проектирование агентов и инструменты для диаграмм DRAKON. Подходит любому агенту, реализующему открытый стандарт, в том числе [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-26-blue?style=flat-square)](#-каталог-скиллов)
+[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-28-blue?style=flat-square)](#-каталог-скиллов)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-под-микроскопом)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-каталог-скиллов)
@@ -51,6 +51,7 @@ flowchart LR
 | **[self-test-design](self-test-design/SKILL.md)** | Программы проектируются как надёжные устройства: Design-For-Test, встроенное самотестирование (BIST/POST), контракт `TestPort`, таблицы переходов состояний. Золотое правило: проверяй **отсутствие нежелательного** поведения, а не только наличие желаемого. |
 | **[game-ui-probe](game-ui-probe/SKILL.md)** | Браузерные UI-пробы для игр и веб-приложений: скриншоты, computed style, направления камер, геометрия HUD и проверка «элемент виден и не за краем». Превращает «выглядит нормально» в числа и assert. |
 | **[proof-of-correctness](proof-of-correctness/SKILL.md)** | Минимальное доказательство корректности кода — три вопроса (контракт, инвариант, граница доверия) за секунды, не часы. Ловит логические баги до запуска тестов. Без формальных методов (не Coq/Lean). |
+| **[pluscal-tlc-model-checking](pluscal-tlc-model-checking/SKILL.md)** | Модель управления прогоном на PlusCal и проверка её TLC: метки — единственная переменная состояния, атомарные шаги, lock и ретраи, dry-run, флаги конфига, по инварианту на каждое обещание, живость. Реальные грабли (метка `Done` запрещена, `with` не парсится в pcal 1.11) и перенос модели обратно в код. |
 
 ### 🏗️ Архитектура и рефакторинг
 
@@ -93,6 +94,7 @@ flowchart LR
 
 | Скилл | Что он требует |
 |---|---|
+| **[agent-token-budget](agent-token-budget/SKILL.md)** | Расход токенов в сессиях агента: размер промпта, рост контекста, вывод инструментов, сжатие истории, выбор модели и лимиты шлюза. Превращает «почему кончаются кредиты» в бюджет с измеренной причиной. |
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Принципы архитектуры ИИ-агентов из отечественной психологической школы — Лурия, Выготский, Бернштейн, Бахтин: внутренняя речь, сенсомоторные петли, смыслообразование. |
 | **[drakonhub](drakonhub/SKILL.md)** | Превращает обычный текст в файл JSON с диаграммой ДРАКОН (`.drakon`) и структурированные ментальные карты (`.graf`): точная JSON-схема, семантика иконок, правила языка, валидатор и шаблоны. Просмотр — [DrakonHub](https://drakonhub.com/) Степана Митькина. |
 | **[orca-ade](orca-ade/SKILL.md)** | Управление Orca ADE CLI из агента: репозитории, worktree, терминалы, запуск/чтение/ожидание/уборка субагентов. Критический урок — проверяй бинарник агента в PATH до `worktree create --agent`. |
@@ -126,6 +128,8 @@ claude-skills/
 │   └── PULL_REQUEST_TEMPLATE.md
 ├── AGENTS.md                  ← машиночитаемые заметки для AI-агентов, потребляющих репозиторий
 ├── install-links.sh           ← слинковать все скиллы в ~/.claude/skills
+├── agent-token-budget/
+│   └── SKILL.md
 ├── altitude-prompt/
 │   └── SKILL.md
 ├── casual-game-graphics/
@@ -152,6 +156,8 @@ claude-skills/
 ├── if-condition-refactor/SKILL.md
 ├── noosphere/SKILL.md
 ├── orca-ade/
+│   └── SKILL.md
+├── pluscal-tlc-model-checking/
 │   └── SKILL.md
 ├── pure-functions/SKILL.md
 ├── proof-of-correctness/

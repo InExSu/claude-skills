@@ -4,7 +4,7 @@
 
 **A curated collection of [Agent Skills](https://agentskills.io) for AI agents** — coding standards, testing discipline, architecture patterns, agent design and DRAKON diagram tooling. They work with any agent that implements the open standard, including [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/skills-26-blue?style=flat-square)](#-skill-catalog)
+[![Skills](https://img.shields.io/badge/skills-28-blue?style=flat-square)](#-skill-catalog)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-spotlight)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-skill-catalog)
@@ -51,6 +51,7 @@ flowchart LR
 | **[self-test-design](self-test-design/SKILL.md)** | Build software like reliable hardware: Design-For-Test, built-in self-test (BIST/POST), the `TestPort` contract, state-transition tables. The golden rule: verify the **absence of unwanted** behavior, not only the presence of wanted behavior. |
 | **[game-ui-probe](game-ui-probe/SKILL.md)** | Browser UI probing for games and web apps: screenshots, computed styles, camera directions, HUD geometry, and "element is visible and inside the frame" checks. Turns "looks fine" into numbers and asserts. |
 | **[proof-of-correctness](proof-of-correctness/SKILL.md)** | Minimal correctness reasoning for any code fragment — three questions (contract, invariant, trust boundary) asked in seconds, not hours. Catches logical bugs before tests run. No formal methods (not Coq/Lean). |
+| **[pluscal-tlc-model-checking](pluscal-tlc-model-checking/SKILL.md)** | A PlusCal model of run control checked by TLC: labels as the only state variable, atomic steps, lock and retries, dry-run, config flags, one invariant per promise, liveness. Real pitfalls (no `Done` label, no `with` in pcal 1.11) and how to carry the model back into code. |
 
 ### 🏗️ Architecture & refactoring
 
@@ -93,6 +94,7 @@ flowchart LR
 
 | Skill | What it enforces |
 |---|---|
+| **[agent-token-budget](agent-token-budget/SKILL.md)** | Token burn in agent sessions: prompt size, context growth, tool output, history compaction, model choice and gateway limits. Turns "why is the credit balance dropping" into a budget with a measured cause. |
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Architecture principles for AI agents drawn from the Russian psychological school — Luria, Vygotsky, Bernstein, Bakhtin: internal speech, sensorimotor loops, sense-making. |
 | **[drakonhub](drakonhub/SKILL.md)** | Turns ordinary text into a JSON file containing a DRAKON diagram (`.drakon`) and structured mind maps (`.graf`): exact JSON schema, icon semantics, language rules, a validator and templates. Viewing — [DrakonHub](https://drakonhub.com/) by Stepan Mitkin. |
 | **[orca-ade](orca-ade/SKILL.md)** | Driving the Orca ADE CLI from inside an agent: repos, worktrees, terminals, subagent launch/read/wait/cleanup. The critical lesson — verify the agent binary is in PATH before `worktree create --agent`. |
@@ -124,6 +126,8 @@ claude-skills/
 │   └── PULL_REQUEST_TEMPLATE.md
 ├── AGENTS.md                  ← machine-readable notes for AI agents consuming this repo
 ├── install-links.sh           ← symlink every skill into ~/.claude/skills
+├── agent-token-budget/
+│   └── SKILL.md
 ├── altitude-prompt/
 │   └── SKILL.md
 ├── casual-game-graphics/
@@ -150,6 +154,8 @@ claude-skills/
 ├── if-condition-refactor/SKILL.md
 ├── noosphere/SKILL.md
 ├── orca-ade/
+│   └── SKILL.md
+├── pluscal-tlc-model-checking/
 │   └── SKILL.md
 ├── pure-functions/SKILL.md
 ├── proof-of-correctness/
