@@ -4,7 +4,7 @@
 
 **A curated collection of [Agent Skills](https://agentskills.io) for AI agents** — coding standards, testing discipline, architecture patterns, agent design and DRAKON diagram tooling. They work with any agent that implements the open standard, including [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/skills-28-blue?style=flat-square)](#-skill-catalog)
+[![Skills](https://img.shields.io/badge/skills-29-blue?style=flat-square)](#-skill-catalog)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-spotlight)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-skill-catalog)
@@ -52,6 +52,7 @@ flowchart LR
 | **[game-ui-probe](game-ui-probe/SKILL.md)** | Browser UI probing for games and web apps: screenshots, computed styles, camera directions, HUD geometry, and "element is visible and inside the frame" checks. Turns "looks fine" into numbers and asserts. |
 | **[proof-of-correctness](proof-of-correctness/SKILL.md)** | Minimal correctness reasoning for any code fragment — three questions (contract, invariant, trust boundary) asked in seconds, not hours. Catches logical bugs before tests run. No formal methods (not Coq/Lean). |
 | **[pluscal-tlc-model-checking](pluscal-tlc-model-checking/SKILL.md)** | A PlusCal model of run control checked by TLC: labels as the only state variable, atomic steps, lock and retries, dry-run, config flags, one invariant per promise, liveness. Real pitfalls (no `Done` label, no `with` in pcal 1.11) and how to carry the model back into code. |
+| **[mail-vpn-smtp](mail-vpn-smtp/SKILL.md)** | Fix SMTP connection failures in Thunderbird when VPN must stay on: prove route vs. firewall vs. port with socket tests, send only the mail host around the tunnel with a per-host route, switch to STARTTLS 587. Covers AmneziaWG/WireGuard `0.0.0.0/0` split-tunnel trap. |
 
 ### 🏗️ Architecture & refactoring
 
@@ -161,6 +162,8 @@ claude-skills/
 ├── proof-of-correctness/
 │   └── SKILL.md
 ├── quality-tests/SKILL.md
+├── mail-vpn-smtp/
+│   └── SKILL.md
 ├── range-prompt/
 │   └── SKILL.md
 ├── ru-psychoagent/SKILL.md

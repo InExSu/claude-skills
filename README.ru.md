@@ -4,7 +4,7 @@
 
 **Коллекция [Agent Skills](https://agentskills.io) для AI-агентов** — стандарты кода, дисциплина тестирования, архитектурные паттерны, проектирование агентов и инструменты для диаграмм DRAKON. Подходит любому агенту, реализующему открытый стандарт, в том числе [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-28-blue?style=flat-square)](#-каталог-скиллов)
+[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-29-blue?style=flat-square)](#-каталог-скиллов)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-под-микроскопом)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-каталог-скиллов)
@@ -52,6 +52,7 @@ flowchart LR
 | **[game-ui-probe](game-ui-probe/SKILL.md)** | Браузерные UI-пробы для игр и веб-приложений: скриншоты, computed style, направления камер, геометрия HUD и проверка «элемент виден и не за краем». Превращает «выглядит нормально» в числа и assert. |
 | **[proof-of-correctness](proof-of-correctness/SKILL.md)** | Минимальное доказательство корректности кода — три вопроса (контракт, инвариант, граница доверия) за секунды, не часы. Ловит логические баги до запуска тестов. Без формальных методов (не Coq/Lean). |
 | **[pluscal-tlc-model-checking](pluscal-tlc-model-checking/SKILL.md)** | Модель управления прогоном на PlusCal и проверка её TLC: метки — единственная переменная состояния, атомарные шаги, lock и ретраи, dry-run, флаги конфига, по инварианту на каждое обещание, живость. Реальные грабли (метка `Done` запрещена, `with` не парсится в pcal 1.11) и перенос модели обратно в код. |
+| **[mail-vpn-smtp](mail-vpn-smtp/SKILL.md)** | Чинит «не удалось установить соединение с SMTP» в Thunderbird, когда VPN включён и его нельзя отключать: доказывает маршрут/фаервол/порт сокет-тестами, пускает только SMTP-хост мимо туннеля через per-host маршрут, переключает на STARTTLS 587. Ловушка AmneziaWG/WireGuard с `0.0.0.0/0`. |
 
 ### 🏗️ Архитектура и рефакторинг
 
@@ -163,6 +164,8 @@ claude-skills/
 ├── proof-of-correctness/
 │   └── SKILL.md
 ├── quality-tests/SKILL.md
+├── mail-vpn-smtp/
+│   └── SKILL.md
 ├── range-prompt/
 │   └── SKILL.md
 ├── ru-psychoagent/SKILL.md
