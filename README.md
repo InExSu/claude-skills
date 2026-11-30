@@ -4,7 +4,7 @@
 
 **A curated collection of [Agent Skills](https://agentskills.io) for AI agents** — coding standards, testing discipline, architecture patterns, agent design and DRAKON diagram tooling. They work with any agent that implements the open standard, including [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/skills-29-blue?style=flat-square)](#-skill-catalog)
+[![Skills](https://img.shields.io/badge/skills-30-blue?style=flat-square)](#-skill-catalog)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-spotlight)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-skill-catalog)
@@ -98,12 +98,13 @@ flowchart LR
 | **[agent-token-budget](agent-token-budget/SKILL.md)** | Token burn in agent sessions: prompt size, context growth, tool output, history compaction, model choice and gateway limits. Turns "why is the credit balance dropping" into a budget with a measured cause. |
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Architecture principles for AI agents drawn from the Russian psychological school — Luria, Vygotsky, Bernstein, Bakhtin: internal speech, sensorimotor loops, sense-making. |
 | **[drakonhub](drakonhub/SKILL.md)** | Turns ordinary text into a JSON file containing a DRAKON diagram (`.drakon`) and structured mind maps (`.graf`): exact JSON schema, icon semantics, language rules, a validator and templates. Viewing — [DrakonHub](https://drakonhub.com/) by Stepan Mitkin. |
+| **[drakon-silhouette](drakon-silhouette/SKILL.md)** | Fast DRAKON silhouette from code: find the finite control automaton (Shalyto) — control states and transitions — and drop computational states. Compact `.sil` DSL, pure-Python compiler, no headless engine. |
 | **[orca-ade](orca-ade/SKILL.md)** | Driving the Orca ADE CLI from inside an agent: repos, worktrees, terminals, subagent launch/read/wait/cleanup. The critical lesson — verify the agent binary is in PATH before `worktree create --agent`. |
 | **[casual-game-graphics](casual-game-graphics/SKILL.md)** | Graphics and visual feedback for simple browser games (match-3, clickers, puzzles): game-feel event table, first-10-seconds retention, performance budgets, adaptive quality, accessibility. Anti-patterns forbidden. |
 
 ## 🐉 drakonhub spotlight
 
-The only skill with executable tooling: it turns ordinary, human-readable text into a DRAKON diagram (`.drakon`) and structured mind maps (`.graf`). Rules, DSL, validator, renderer and templates live in [`drakonhub/SKILL.md`](drakonhub/SKILL.md). For viewing, use [DrakonHub](https://drakonhub.com/) by Stepan Mitkin.
+Two skills ship executable tooling. [`drakonhub`](drakonhub/SKILL.md) turns ordinary, human-readable text into a DRAKON diagram (`.drakon`) and structured mind maps (`.graf`) — full rules, DSL, validator, renderer and templates, with a slow headless-engine check. [`drakon-silhouette`](drakon-silhouette/SKILL.md) is the fast path: extract the finite control automaton (Shalyto) from code and draw only its states and transitions, in ~20 ms with pure Python. For viewing, use [DrakonHub](https://drakonhub.com/) by Stepan Mitkin.
 
 ---
 
@@ -145,6 +146,12 @@ claude-skills/
 │   └── templates/{minimal,choice-and-loop,silhouette,select,parallel-and-timer}.drakon
 │                  {workout,parallel-and-timer}.dsl {mind-map.graf,silhouette.mmd}
 │                  {oauth2-flow.seq,order-state.sm}
+├── drakon-silhouette/
+│   ├── SKILL.md
+│   ├── reference/{shalyto-control-states,silhouette-dsl}.md
+│   ├── scripts/{sil_compile,drakon_format}.py
+│   ├── templates/{order,worker}.sil
+│   └── tests/{test_sil.py,fixtures/*.sil}
 ├── drift-check/
 │   └── SKILL.md
 ├── elephant-goldfish-review/
@@ -253,6 +260,8 @@ for f in templates/*.drakon; do python3 scripts/drakon_tool.py check "$f"; done
 python3 scripts/drakon_dsl.py roundtrip templates/minimal.drakon
 python3 scripts/drakon_render.py svg templates/silhouette.drakon /tmp/out.svg
 python3 scripts/drakon_render.py mermaid templates/silhouette.drakon /tmp/out.mmd
+cd ..
+python3 drakon-silhouette/tests/test_sil.py
 ```
 
 ### Pre-commit hook (recommended)

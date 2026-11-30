@@ -1,0 +1,13 @@
+# Приём заказа
+@ Created Создан
+? Оплата получена?
+  да -> Paid
+  нет -> Cancelled
+@ Paid Оплачен
+? Товар отгружен?
+  да -> Shipped
+  нет -> Refunded
+@ Shipped Отгружен
+Отметить доставку
+@ Cancelled Отменён
+@ Refunded Возвращён

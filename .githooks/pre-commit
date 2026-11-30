@@ -27,4 +27,7 @@ for file in drakonhub/templates/*.drakon; do
   python3 drakonhub/scripts/drakon_dsl.py roundtrip "$file" > /dev/null
 done
 
+echo "→ быстрый силуэт drakon-silhouette"
+python3 drakon-silhouette/tests/test_sil.py > /dev/null
+
 echo "✓ проверки прошли"

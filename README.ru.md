@@ -4,7 +4,7 @@
 
 **Коллекция [Agent Skills](https://agentskills.io) для AI-агентов** — стандарты кода, дисциплина тестирования, архитектурные паттерны, проектирование агентов и инструменты для диаграмм DRAKON. Подходит любому агенту, реализующему открытый стандарт, в том числе [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-29-blue?style=flat-square)](#-каталог-скиллов)
+[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-30-blue?style=flat-square)](#-каталог-скиллов)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-под-микроскопом)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-каталог-скиллов)
@@ -98,6 +98,7 @@ flowchart LR
 | **[agent-token-budget](agent-token-budget/SKILL.md)** | Расход токенов в сессиях агента: размер промпта, рост контекста, вывод инструментов, сжатие истории, выбор модели и лимиты шлюза. Превращает «почему кончаются кредиты» в бюджет с измеренной причиной. |
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Принципы архитектуры ИИ-агентов из отечественной психологической школы — Лурия, Выготский, Бернштейн, Бахтин: внутренняя речь, сенсомоторные петли, смыслообразование. |
 | **[drakonhub](drakonhub/SKILL.md)** | Превращает обычный текст в файл JSON с диаграммой ДРАКОН (`.drakon`) и структурированные ментальные карты (`.graf`): точная JSON-схема, семантика иконок, правила языка, валидатор и шаблоны. Просмотр — [DrakonHub](https://drakonhub.com/) Степана Митькина. |
+| **[drakon-silhouette](drakon-silhouette/SKILL.md)** | Быстрый силуэт ДРАКОН по коду: найти конечный автомат управления по Шалыто — управляющие состояния и переходы — и отбросить вычислительные состояния. Компактный DSL `.sil`, компилятор на чистом Python, без headless-движка. |
 | **[orca-ade](orca-ade/SKILL.md)** | Управление Orca ADE CLI из агента: репозитории, worktree, терминалы, запуск/чтение/ожидание/уборка субагентов. Критический урок — проверяй бинарник агента в PATH до `worktree create --agent`. |
 | **[casual-game-graphics](casual-game-graphics/SKILL.md)** | Графика и визуальный фидбек простых браузерных игр (три-в-ряд, кликеры, головоломки): таблица game-feel событий, удержание в первые 10 секунд, бюджеты производительности, адаптивное качество, доступность. Антипаттерны запрещены. |
 
@@ -105,7 +106,7 @@ flowchart LR
 
 ## 🐉 drakonhub под микроскопом
 
-Единственный скилл с исполняемым инструментарием: превращает обычный текст в диаграмму ДРАКОН (`.drakon`) и структурированные ментальные карты (`.graf`). Правила, DSL, валидатор, рендер и шаблоны — в [`drakonhub/SKILL.md`](drakonhub/SKILL.md). Для просмотра — [DrakonHub](https://drakonhub.com/) Степана Митькина.
+Два скилла с исполняемым инструментарием. [`drakonhub`](drakonhub/SKILL.md) превращает обычный текст в диаграмму ДРАКОН (`.drakon`) и ментальные карты (`.graf`): полные правила, DSL, валидатор, рендер, шаблоны и медленная проверка настоящим движком. [`drakon-silhouette`](drakon-silhouette/SKILL.md) — быстрый путь: выделить конечный автомат управления по Шалыто из кода и нарисовать только состояния и переходы за ~20 мс на чистом Python. Для просмотра — [DrakonHub](https://drakonhub.com/) Степана Митькина.
 
 ---
 
@@ -147,6 +148,12 @@ claude-skills/
 │   └── templates/{minimal,choice-and-loop,silhouette,select,parallel-and-timer}.drakon
 │                  {workout,parallel-and-timer}.dsl {mind-map.graf,silhouette.mmd}
 │                  {oauth2-flow.seq,order-state.sm}
+├── drakon-silhouette/
+│   ├── SKILL.md
+│   ├── reference/{shalyto-control-states,silhouette-dsl}.md
+│   ├── scripts/{sil_compile,drakon_format}.py
+│   ├── templates/{order,worker}.sil
+│   └── tests/{test_sil.py,fixtures/*.sil}
 ├── drift-check/
 │   └── SKILL.md
 ├── elephant-goldfish-review/
@@ -255,6 +262,8 @@ for f in templates/*.drakon; do python3 scripts/drakon_tool.py check "$f"; done
 python3 scripts/drakon_dsl.py roundtrip templates/minimal.drakon
 python3 scripts/drakon_render.py svg templates/silhouette.drakon /tmp/out.svg
 python3 scripts/drakon_render.py mermaid templates/silhouette.drakon /tmp/out.mmd
+cd ..
+python3 drakon-silhouette/tests/test_sil.py
 ```
 
 ### Хук перед коммитом (рекомендуется)

@@ -19,8 +19,8 @@
   `mcp__*` в `allowed-tools` у `ru-psychoagent`, имеющее смысл только в агентах
   с MCP-поддержкой и таким синтаксисом; игнорируй его, если твой агент его не понимает.
 - Относительные пути внутри одного скилла всегда ведут внутрь его же папки
-  (исключение — `drakonhub` с подпапками `reference/`, `scripts/`, `templates/`).
-  Копирование папки скилла целиком ничего не ломает.
+  (исключение — `drakonhub` и `drakon-silhouette` с подпапками `reference/`,
+  `scripts/`, `templates/`). Копирование папки скилла целиком ничего не ломает.
 
 ## Как подключиться
 
@@ -28,7 +28,10 @@
   папку в каталог скиллов твоего агента. Проверочные точки из каталога:
   `README.md` / `README.ru.md` (EN/RU).
 - Для `drakonhub` три скрипта из четырёх требуют только Python 3 и стандартную
-  библиотеку (`json`, `re`, `sys`, `textwrap`); сетевых запросов нет. Проверки:
+  библиотеку (`json`, `re`, `sys`, `textwrap`); сетевых запросов нет.
+  `drakon-silhouette` — быстрый силуэт по Шалыто: компилятор на чистом Python,
+  без Node/Playwright; регрессы: `python3 drakon-silhouette/tests/test_sil.py`.
+  Проверки:
   `python3 scripts/drakon_tool.py check templates/choice-and-loop.drakon`,
   `python3 scripts/drakon_dsl.py roundtrip templates/minimal.drakon`,
   `python3 scripts/drakon_render.py svg templates/silhouette.drakon /tmp/out.svg`.

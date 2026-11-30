@@ -24,6 +24,34 @@ jobs:
       - name: Check skill folders, frontmatter, README catalog and links
         run: python3 .github/scripts/check_skills.py
 
+  drakon-silhouette:
+    name: drakon-silhouette compiler and templates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Compile the scripts
+        run: python3 -m py_compile drakon-silhouette/scripts/*.py
+
+      - name: Run regression tests
+        run: python3 drakon-silhouette/tests/test_sil.py
+
+      - name: Compile every silhouette template
+        working-directory: drakon-silhouette
+        run: |
+          set -euo pipefail
+          for file in templates/*.sil; do
+            echo "::group::compile $file"
+            python3 scripts/sil_compile.py to-drakon "$file" "/tmp/$(basename "$file").drakon"
+            echo "::endgroup::"
+          done
+
   drakonhub:
     name: drakonhub scripts and templates
     runs-on: ubuntu-latest
