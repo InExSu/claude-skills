@@ -1,0 +1,179 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Живая палуба (container-strike) — силаэт цикла боя"
+        },
+        "3": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "content": "Начало боя",
+            "one": "12"
+        },
+        "4": {
+            "type": "branch",
+            "style": "",
+            "branchId": 1,
+            "content": "Волна",
+            "one": "18"
+        },
+        "5": {
+            "type": "branch",
+            "style": "",
+            "branchId": 2,
+            "content": "Ход игрока",
+            "one": "21"
+        },
+        "6": {
+            "type": "branch",
+            "style": "",
+            "branchId": 3,
+            "content": "Ход врага",
+            "one": "23"
+        },
+        "7": {
+            "type": "branch",
+            "style": "",
+            "branchId": 4,
+            "content": "Проверка конца",
+            "one": "24"
+        },
+        "8": {
+            "type": "branch",
+            "style": "",
+            "branchId": 5,
+            "content": "Победа",
+            "one": "25"
+        },
+        "9": {
+            "type": "branch",
+            "style": "",
+            "branchId": 6,
+            "content": "Поражение",
+            "one": "26"
+        },
+        "10": {
+            "type": "branch",
+            "style": "",
+            "branchId": 7,
+            "content": "КОНЕЦ",
+            "one": "1"
+        },
+        "11": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Бой начался?",
+            "one": "4",
+            "two": "10"
+        },
+        "12": {
+            "type": "action",
+            "style": "",
+            "content": "инициализировать поле и юниты",
+            "one": "11"
+        },
+        "13": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Босс жив?",
+            "one": "5",
+            "two": "8"
+        },
+        "14": {
+            "type": "loopend",
+            "style": "",
+            "one": "13"
+        },
+        "15": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Волна завершена?",
+            "one": "14",
+            "two": "14"
+        },
+        "16": {
+            "type": "action",
+            "style": "",
+            "content": "перемещение кранов к целям",
+            "one": "15"
+        },
+        "17": {
+            "type": "action",
+            "style": "",
+            "content": "спавн врагов из контейнеров",
+            "one": "16"
+        },
+        "18": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Волна",
+            "one": "17"
+        },
+        "19": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "_ACTION_END?",
+            "one": "6",
+            "two": "10"
+        },
+        "20": {
+            "type": "action",
+            "style": "",
+            "content": "применить действие",
+            "one": "19"
+        },
+        "21": {
+            "type": "action",
+            "style": "",
+            "content": "выбор действия: атака / передвижение / предмет",
+            "one": "20"
+        },
+        "22": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "_ACTION_END?",
+            "one": "7",
+            "two": "10"
+        },
+        "23": {
+            "type": "action",
+            "style": "",
+            "content": "ИИ выбирает цель и атакует",
+            "one": "22"
+        },
+        "24": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Все враги повержены?",
+            "one": "8",
+            "two": "9"
+        },
+        "25": {
+            "type": "action",
+            "style": "",
+            "content": "показать экран победы и награды",
+            "one": "10"
+        },
+        "26": {
+            "type": "action",
+            "style": "",
+            "content": "показать экран поражения",
+            "one": "10"
+        }
+    },
+    "style": "",
+    "name": "Живая палуба (container-strike) — силаэт цикла боя"
+}

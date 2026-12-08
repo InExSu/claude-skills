@@ -1,0 +1,97 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Живая палуба (container-strike) — силаэт游戏 цикла"
+        },
+        "3": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "content": "Титул",
+            "one": "8"
+        },
+        "4": {
+            "type": "branch",
+            "style": "",
+            "branchId": 1,
+            "content": "Бой",
+            "one": "13"
+        },
+        "5": {
+            "type": "branch",
+            "style": "",
+            "branchId": 2,
+            "content": "Поражение",
+            "one": "14"
+        },
+        "6": {
+            "type": "branch",
+            "style": "",
+            "branchId": 3,
+            "content": "КОНЕЦ",
+            "one": "1"
+        },
+        "7": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Старт?",
+            "one": "4",
+            "two": "6"
+        },
+        "8": {
+            "type": "action",
+            "style": "",
+            "content": "показать меню и ждать старта",
+            "one": "7"
+        },
+        "9": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Игрок погиб?",
+            "one": "5",
+            "two": "6"
+        },
+        "10": {
+            "type": "loopend",
+            "style": "",
+            "one": "9"
+        },
+        "11": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Волна завершена?",
+            "one": "10",
+            "two": "10"
+        },
+        "12": {
+            "type": "action",
+            "style": "",
+            "content": "спавн врагов из контейнеров и запуск кранов",
+            "one": "11"
+        },
+        "13": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Волны",
+            "one": "12"
+        },
+        "14": {
+            "type": "action",
+            "style": "",
+            "content": "показать итог и кнопку рестарта",
+            "one": "6"
+        }
+    },
+    "style": "",
+    "name": "Живая палуба (container-strike) — силаэт游戏 цикла"
+}

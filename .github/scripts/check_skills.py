@@ -27,7 +27,7 @@ import pathlib
 import re
 import sys
 
-SKIP_DIRS = {".git", ".github"}
+SKIP_DIRS = {".git", ".github", "docs"}
 NAME_PATTERN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 BADGE_NUMBER = re.compile(r"badge/[^)?\s]*?-(\d+)-blue")
 DESCRIPTION_LIMIT = 1024
