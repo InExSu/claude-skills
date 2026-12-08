@@ -51,12 +51,38 @@ class SilTest(unittest.TestCase):
         self.assertEqual(7, len(branches))  # 6 states + terminal
         self.assertEqual(list(range(7)), sorted(v["branchId"] for v in branches))
 
-    def test_cycle_is_rejected(self):
+    def test_backward_edge_is_rejected(self):
+        """Обратный -> между ветками ломает раскладку — отвергаем."""
         path = os.path.join(FIXTURES_DIR, "cycle.sil")
         title, states = parse_sil(load_text(path))
         with self.assertRaises(SilError) as ctx:
             compile_sil(title, states)
-        self.assertIn("цикл", str(ctx.exception))
+        self.assertIn("используй `loop`", str(ctx.exception))
+
+    def test_loop_compiles_to_drakon(self):
+        """Цикл в .sil компилируется и проходит структурную проверку."""
+        source = """# Тест
+@ Start Старт
+  оператор
+  loop Бой
+    шаг
+    ? Ещё?
+      да:
+      нет:
+  ? Погиб?
+    да -> Поражение
+    нет:
+@ Поражение Конец
+  экран поражения
+"""
+        title, states = parse_sil(source)
+        doc = compile_sil(title, states)
+        errors, remarks = check_drakon(doc, "loop-test")
+        self.assertEqual([], errors)
+        self.assertEqual([], remarks)
+        kinds = [v.get("type") for v in doc["items"].values()]
+        self.assertIn("loopbegin", kinds)
+        self.assertIn("loopend", kinds)
 
     def test_unreachable_state_is_rejected(self):
         path = os.path.join(FIXTURES_DIR, "unreachable.sil")
@@ -70,9 +96,11 @@ class SilTest(unittest.TestCase):
 @ S1 Старт
   ? Вопрос?
     да -> S2
-    нет -> S2
+    нет -> S3
   Недостижимый оператор
-@ S2 Финиш
+@ S2 Второй
+  Действие
+@ S3 Третий
   Готово
 """
         title, states = parse_sil(source)

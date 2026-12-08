@@ -41,7 +41,8 @@ from drakon_format import (  # noqa: E402
 
 STATE_RE = re.compile(r"^@\s*([\w.\-]+)(?:\s+(.*))?$")
 TRANS_RE = re.compile(r"^->\s*([\w.\-]+)\s*$")
-BRANCH_RE = re.compile(r"^(да|нет|yes|no)\s*->\s*([\w.\-]+)\s*$", re.IGNORECASE)
+BRANCH_RE = re.compile(r"^(да|нет|yes|no)\s*:?\s*(?:->\s*([\w.\-]+))?\s*$",
+                       re.IGNORECASE)
 END_ID = "__END__"
 
 
@@ -55,6 +56,75 @@ def read_text(path):
             return handle.read()
     except FileNotFoundError:
         raise SilError("файл не найден: %s" % path)
+
+
+LOOP_RE = re.compile(r"^loop\s+(.+)$", re.IGNORECASE)
+
+
+def _parse_block(entries, start, indent):
+    """Разобрать строки одного уровня отступа в список stmt.
+
+    entries: список (indent, body, lineno). Возвращает (stmts, next_index).
+    Блок `loop Имя:` забирает вложенные строки как тело цикла.
+    Ветки вопроса `да ->`/`нет ->` обязаны быть ровно на 2 пробела глубже
+    самого вопроса (а не на любом бóльшем отступе), иначе рекурсивный
+    разбор тела цикла путает их с действиями.
+    """
+    stmts = []
+    index = start
+    while index < len(entries):
+        ind, body, lineno = entries[index]
+        if ind < indent:
+            break
+        if ind > indent:
+            raise SilError("строка %d: лишний отступ" % lineno)
+        loop_match = LOOP_RE.match(body)
+        if loop_match:
+            name = loop_match.group(1).strip()
+            if index + 1 >= len(entries) or entries[index + 1][0] <= ind:
+                raise SilError("строка %d: пустой цикл loop %s" % (lineno, name))
+            child_indent = entries[index + 1][0]
+            body_stmts, index = _parse_block(entries, index + 1, child_indent)
+            stmts.append({"kind": "loop", "name": name,
+                          "body": body_stmts, "line": lineno})
+            continue
+        if body.startswith("?"):
+            cond = body[1:].strip()
+            if not cond:
+                raise SilError("строка %d: пустой вопрос" % lineno)
+            question = {"kind": "question", "cond": cond,
+                        "yes": None, "no": None, "line": lineno}
+            stmts.append(question)
+            index += 1
+            # Ветки вопроса обязаны быть ровно на 2 пробела глубже самого
+            # вопроса, а не относительно блока (иначе рекурсивный разбор
+            # тела цикла путает их с действиями).
+            q_branch_indent = ind + 2
+            seen_keys = set()
+            while index < len(entries):
+                sub_ind, sub_body, sub_line = entries[index]
+                if sub_ind != q_branch_indent:
+                    break
+                branch = BRANCH_RE.match(sub_body)
+                if not branch:
+                    raise SilError("строка %d: у вопроса только да: / нет:"
+                                   % sub_line)
+                key = "yes" if branch.group(1).lower() in ("да", "yes") else "no"
+                if key in seen_keys:
+                    raise SilError("строка %d: ветка вопроса '%s' уже задана"
+                                   % (sub_line, branch.group(1)))
+                seen_keys.add(key)
+                question[key] = branch.group(2)  # None = продолжить вниз
+                index += 1
+            continue
+        match = TRANS_RE.match(body)
+        if match:
+            stmts.append({"kind": "jump", "target": match.group(1), "line": lineno})
+            index += 1
+            continue
+        stmts.append({"kind": "action", "text": body, "line": lineno})
+        index += 1
+    return stmts, index
 
 
 def parse_sil(text):
@@ -73,39 +143,24 @@ def parse_sil(text):
         match = STATE_RE.match(body) if indent == 0 else None
         if match:
             current = {"id": match.group(1), "label": (match.group(2) or "").strip(),
-                       "stmts": [], "line": lineno}
+                       "entries": [], "line": lineno}
             states.append(current)
             continue
         if current is None:
             raise SilError("строка %d: оператор вне состояния" % lineno)
-        if body.startswith("?"):
-            cond = body[1:].strip()
-            if not cond:
-                raise SilError("строка %d: пустой вопрос" % lineno)
-            current["stmts"].append({"kind": "question", "cond": cond,
-                                     "yes": None, "no": None, "line": lineno})
-            continue
-        match = TRANS_RE.match(body)
-        if match:
-            current["stmts"].append({"kind": "jump", "target": match.group(1),
-                                     "line": lineno})
-            continue
-        match = BRANCH_RE.match(body)
-        if match:
-            if not current["stmts"] or current["stmts"][-1]["kind"] != "question":
-                raise SilError("строка %d: %s -> ... без вопроса выше" % (lineno, match.group(1)))
-            key = "yes" if match.group(1).lower() in ("да", "yes") else "no"
-            if current["stmts"][-1][key] is not None:
-                raise SilError("строка %d: ветка вопроса '%s' уже задана"
-                               % (lineno, match.group(1)))
-            current["stmts"][-1][key] = match.group(2)
-            continue
-        current["stmts"].append({"kind": "action", "text": body, "line": lineno})
+        current["entries"].append((indent, body, lineno))
     if not states:
         raise SilError("нет ни одного состояния @")
     ids = [s["id"] for s in states]
     if len(set(ids)) != len(ids):
         raise SilError("дублирующиеся id состояний")
+    for state in states:
+        entries = state.pop("entries")
+        if not entries:
+            state["stmts"] = []
+            continue
+        base = min(indent for indent, _, _ in entries)
+        state["stmts"], _ = _parse_block(entries, 0, base)
     return title, states
 
 
@@ -116,17 +171,25 @@ def normalize_target(name):
 
 
 def successors(state):
+    """Переходы между ветками (через -> и вопросы). Тела циклов обходим,
+    но их внутренние -> не считаем межветочными: цикл — это локальная петля."""
     out = []
-    for stmt in state["stmts"]:
-        if stmt["kind"] == "jump":
-            out.append(normalize_target(stmt["target"]))
-        elif stmt["kind"] == "question":
-            out.extend(normalize_target(value) for value in (stmt["yes"], stmt["no"]) if value)
+
+    def walk(stmts):
+        for stmt in stmts:
+            if stmt["kind"] == "jump":
+                out.append(normalize_target(stmt["target"]))
+            elif stmt["kind"] == "question":
+                out.extend(normalize_target(v) for v in (stmt["yes"], stmt["no"]) if v)
+            elif stmt["kind"] == "loop":
+                walk(stmt["body"])
+    walk(state["stmts"])
     return out
 
 
-def topological_order(states):
-    """Stable topological order: start state first, then forward transitions."""
+def build_dependency_graph(states):
+    """Вернуть (ids, deps). deps[name] — список состояний, из которых есть
+    переход -> / ветка в name. Тела циклов не дают межветочных рёбер."""
     ids = [s["id"] for s in states]
     deps = {name: [] for name in ids}
     for state in states:
@@ -137,6 +200,31 @@ def topological_order(states):
                 raise SilError("состояние %s: переход в необъявленное %s"
                                % (state["id"], target))
             deps[target].append(state["id"])
+    return ids, deps
+
+
+def has_backward_edge(states, order):
+    """True, если в порядке `order` есть -> / ветка, ведущая к состоянию,
+    которое стоит РАНЬШЕ текущего. Циклы через `loop` не дают межветочных
+    рёбер, поэтому не считаются. Возврат стрелкой назад ломает раскладку
+    DrakonHub."""
+    position = {name: i for i, name in enumerate(order)}
+    for state in states:
+        here = position.get(state["id"], -1)
+        for target in successors(state):
+            target = normalize_target(target)
+            if target == END_ID:
+                continue
+            if position.get(target, -1) < here:
+                return True
+    return False
+
+
+def topological_order(states):
+    """Порядок веток: старт первым, далее по входящим рёбрам.
+    Циклы через `loop` (петли) разрешены; отвергаем только -> назад между
+    ветками (это ломает раскладку)."""
+    ids, deps = build_dependency_graph(states)
     start = ids[0]
     remaining = set(ids)
     order = []
@@ -145,7 +233,7 @@ def topological_order(states):
                  and all(src not in remaining for src in deps[name])]
         if not ready:
             cycle = ", ".join(name for name in ids if name in remaining)
-            raise SilError("цикл между состояниями: %s — сверни цикл в одно состояние"
+            raise SilError("цикл через -> между состояниями: %s — используй `loop`"
                            % cycle)
         pick = ready[0]
         order.append(pick)
@@ -153,6 +241,9 @@ def topological_order(states):
     if deps[start]:
         raise SilError("стартовое состояние %s имеет входящие переходы; "
                        "сделай его первым и без входящих" % start)
+    if has_backward_edge(states, order):
+        raise SilError("обратный переход -> между ветками ломает раскладку "
+                       "DrakonHub — используй `loop` для повтора")
     return order
 
 
@@ -171,7 +262,7 @@ class Builder:
 
 
 def compile_sil(title, states):
-    """Compile acyclic .sil into a .drakon document."""
+    """Compile .sil into a .drakon document. Циклы через `loop` разрешены."""
     by_id = {state["id"]: state for state in states}
     ordered = [by_id[name] for name in topological_order(states)]
     reachable = {ordered[0]["id"]}
@@ -204,37 +295,46 @@ def compile_sil(title, states):
             raise SilError("неизвестная цель перехода: %s" % name)
         return branch_of[name]
 
-    def build_state(state):
-        if state["id"] == END_ID:
-            return end_id
-        if not state["stmts"]:
-            return target(END_ID)
+    def build_block(stmts, sink):
+        """Построить цепочку stmt; sink — куда вести, если цепочка не закрыта."""
+        if not stmts:
+            return sink
         cont = None
-        for index, stmt in enumerate(state["stmts"]):
+        for index, stmt in enumerate(stmts):
             if stmt["kind"] == "question" and stmt["yes"] and stmt["no"] \
-                    and index != len(state["stmts"]) - 1:
-                raise SilError("состояние %s: строки после вопроса с двумя ветками "
-                               "недостижимы" % state["id"])
-        for index in range(len(state["stmts"]) - 1, -1, -1):
-            stmt = state["stmts"][index]
+                    and index != len(stmts) - 1:
+                raise SilError("состояние: строки после вопроса с двумя ветками "
+                               "недостижимы")
+        for index in range(len(stmts) - 1, -1, -1):
+            stmt = stmts[index]
             if stmt["kind"] == "action":
-                if cont is None:
-                    cont = target(END_ID)
-                cont = builder.add("action", content=stmt["text"], one=cont)
+                cont = builder.add("action", content=stmt["text"],
+                                  one=(cont or sink))
             elif stmt["kind"] == "jump":
-                if index != len(state["stmts"]) - 1:
-                    raise SilError("состояние %s: операторы после ->" % state["id"])
+                if index != len(stmts) - 1:
+                    raise SilError("состояние: операторы после ->")
                 cont = target(stmt["target"])
             elif stmt["kind"] == "question":
-                if cont is None:
-                    cont = target(END_ID)
-                yes = target(stmt["yes"]) if stmt["yes"] else cont
-                no = target(stmt["no"]) if stmt["no"] else cont
+                yes = target(stmt["yes"]) if stmt["yes"] else (cont or sink)
+                no = target(stmt["no"]) if stmt["no"] else (cont or sink)
                 cond = stmt["cond"]
                 if not cond.endswith("?"):
                     cond += "?"
-                cont = builder.add("question", flag1=1, content=cond, one=yes, two=no)
+                cont = builder.add("question", flag1=1, content=cond,
+                                  one=yes, two=no)
+            elif stmt["kind"] == "loop":
+                loop_end = builder.add("loopend", one=(cont or sink))
+                body_entry = build_block(stmt["body"], loop_end)
+                cont = builder.add("loopbegin", content=stmt["name"],
+                                   one=(body_entry or loop_end))
         return cont
+
+    def build_state(state):
+        if state["id"] == END_ID:
+            return end_id
+        # Терминальное состояние ведёт в финальную ветку КОНЕЦ, а не прямо
+        # в end: иначе end окажется не в последней ветке (движок падает).
+        return build_block(state["stmts"], branch_of[END_ID])
 
     for state in ordered:
         entry = build_state(state)

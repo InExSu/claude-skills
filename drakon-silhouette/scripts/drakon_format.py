@@ -242,6 +242,15 @@ def check_drakon(doc, label="диаграмма"):
             errors.append("%s: разрывы в нумерации веток: %s" % (label, ids))
         elif ids and ids[0] != 0:
             remarks.append("%s: силуэт без главной ветки 0 (нативный стиль редактора)" % label)
+            # Нативный стиль DrakonHub (бетки 1..N): редактор раскладывает
+            # ветки по branchId. Разрывы/непоследовательность ломают раскладку:
+            # connectBranch падает с «head.right is busy».
+            if ids != list(range(ids[0], ids[0] + len(ids))):
+                errors.append(
+                    "%s: нативный стиль требует последовательных branchId "
+                    "(%s..%s), получено %s — DrakonHub упадёт с head.right is busy"
+                    % (label, ids[0], ids[0] + len(ids) - 1, ids)
+                )
 
     # select -> case, case -> case
     for node_id, node in items.items():
