@@ -4,7 +4,7 @@
 
 **A curated collection of [Agent Skills](https://agentskills.io) for AI agents** — coding standards, testing discipline, architecture patterns, agent design and DRAKON diagram tooling. They work with any agent that implements the open standard, including [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/skills-30-blue?style=flat-square)](#-skill-catalog)
+[![Skills](https://img.shields.io/badge/skills-31-blue?style=flat-square)](#-skill-catalog)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-spotlight)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-skill-catalog)
@@ -99,6 +99,7 @@ flowchart LR
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Architecture principles for AI agents drawn from the Russian psychological school — Luria, Vygotsky, Bernstein, Bakhtin: internal speech, sensorimotor loops, sense-making. |
 | **[drakonhub](drakonhub/SKILL.md)** | Turns ordinary text into a JSON file containing a DRAKON diagram (`.drakon`) and structured mind maps (`.graf`): exact JSON schema, icon semantics, language rules, a validator and templates. Viewing — [DrakonHub](https://drakonhub.com/) by Stepan Mitkin. |
 | **[drakon-silhouette](drakon-silhouette/SKILL.md)** | Fast DRAKON silhouette from code: find the finite control automaton (Shalyto) — control states and transitions — and drop computational states. Compact `.sil` DSL, pure-Python compiler, no headless engine. |
+| **[browser-background](browser-background/SKILL.md)** | Background browser automation through `orca computer`: never `--restore-window`, use `--no-screenshot` where possible, focus elements by index from `get-app-state` — no window steals focus. |
 | **[orca-ade](orca-ade/SKILL.md)** | Driving the Orca ADE CLI from inside an agent: repos, worktrees, terminals, subagent launch/read/wait/cleanup. The critical lesson — verify the agent binary is in PATH before `worktree create --agent`. |
 | **[casual-game-graphics](casual-game-graphics/SKILL.md)** | Graphics and visual feedback for simple browser games (match-3, clickers, puzzles): game-feel event table, first-10-seconds retention, performance budgets, adaptive quality, accessibility. Anti-patterns forbidden. |
 
@@ -131,6 +132,8 @@ claude-skills/
 ├── agent-token-budget/
 │   └── SKILL.md
 ├── altitude-prompt/
+│   └── SKILL.md
+├── browser-background/
 │   └── SKILL.md
 ├── casual-game-graphics/
 │   └── SKILL.md
