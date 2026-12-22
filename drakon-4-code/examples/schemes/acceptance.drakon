@@ -1,0 +1,198 @@
+{
+  "type": "drakon",
+  "name": "Приёмка импорта: независимые ожидаемые результаты",
+  "style": "",
+  "items": {
+    "1": {
+      "type": "end",
+      "style": ""
+    },
+    "2": {
+      "type": "header",
+      "style": "",
+      "content": "Приёмка импорта: независимые ожидаемые результаты"
+    },
+    "3": {
+      "type": "branch",
+      "branchId": 0,
+      "style": "",
+      "content": "apply | Создание и обновление",
+      "one": "16"
+    },
+    "4": {
+      "type": "branch",
+      "branchId": 1,
+      "style": "",
+      "content": "dry | Предпросмотр без эффектов",
+      "one": "17"
+    },
+    "5": {
+      "type": "branch",
+      "branchId": 2,
+      "style": "",
+      "content": "malformed_source | Недостоверный источник не пишет в CRM",
+      "one": "18"
+    },
+    "6": {
+      "type": "branch",
+      "branchId": 3,
+      "style": "",
+      "content": "page_limit | Бюджет страниц и следующий фильтр",
+      "one": "19"
+    },
+    "7": {
+      "type": "branch",
+      "branchId": 4,
+      "style": "",
+      "content": "bad_map | Битая или конфликтная карта останавливает очередь",
+      "one": "20"
+    },
+    "8": {
+      "type": "branch",
+      "branchId": 5,
+      "style": "",
+      "content": "unknown | Дубль и неподтверждённый add",
+      "one": "21"
+    },
+    "9": {
+      "type": "branch",
+      "branchId": 6,
+      "style": "",
+      "content": "reconciled | Сверка подтверждает создание",
+      "one": "22"
+    },
+    "10": {
+      "type": "branch",
+      "branchId": 7,
+      "style": "",
+      "content": "limit | Частичный фильтр не заменяет последний полный успех",
+      "one": "23"
+    },
+    "11": {
+      "type": "branch",
+      "branchId": 8,
+      "style": "",
+      "content": "report | Отчёт может сломаться после успешной CRM",
+      "one": "24"
+    },
+    "12": {
+      "type": "branch",
+      "branchId": 9,
+      "style": "",
+      "content": "retry | Один перевход и предел ожидания",
+      "one": "25"
+    },
+    "13": {
+      "type": "branch",
+      "branchId": 10,
+      "style": "",
+      "content": "journal | Не писать без журнала; не повторять успешную CRM",
+      "one": "26"
+    },
+    "14": {
+      "type": "branch",
+      "branchId": 11,
+      "style": "",
+      "content": "safe_update | Неполное обновление сохраняет заполненные поля",
+      "one": "27"
+    },
+    "15": {
+      "type": "branch",
+      "branchId": 12,
+      "style": "",
+      "content": "early | Неверный ввод и занятая блокировка",
+      "one": "28"
+    },
+    "16": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$o = execute(new Request(apply: true, mode: 'new', dateFrom: '2026-01-01', dateTo: '2026-01-02'), $f);\nexpect($o['exit_code'] === 0, 'complete');\nexpect(array_map(fn ($r) => [$r['origin'], $r['action']], $o['writes']) === [['T-1','update'],['T-2','create']], 'one update and one create');\nexpect($o['deals']['T-1']['fields']['OPPORTUNITY'] === 500 && $o['deals']['T-2']['fields']['CURRENCY_ID'] === 'RUB', 'money pair');\nexpect(!isset($o['writes'][0]['fields']['ORIGIN_ID']), 'update identity immutable');\nexpect($o['state'][1]['last_success']['ok'] === true, 'record success');\nexpect(array_column($o['journal'], 'status') === ['pending','applied','pending','applied'], 'journal');\n$calls = call_kinds($o);\nexpect(occurs($calls, 'report') === 1 && end($calls) === 'unlock', 'one report, unlock last');",
+      "one": "4"
+    },
+    "17": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$o = execute(new Request(), $f);\nexpect($o['status'] === 'complete', 'dry complete');\nexpect($o['writes'] === [] && $o['journal'] === [], 'dry-run zero writes even against a simulated CRM');\nexpect($o['state'] === $f['seed_state'] && $o['deals'] === $f['deals'], 'dry state unchanged');\nexpect(array_column($o['plans'][1], 'action') === ['update','create'], 'preview plan');\nexpect(array_intersect(call_kinds($o), ['crm_write','journal_pending','state_attempt','lock','report','mail']) === [], 'dry no effect calls');",
+      "one": "5"
+    },
+    "18": {
+      "type": "action",
+      "style": "",
+      "content": "foreach ([null, ['purchases'=>[null], 'next'=>null], ['purchases'=>[['subject'=>'x']], 'next'=>null], ['purchases'=>[], 'next'=>0]] as $payload) {\n    $f = sample();\n    $f['tasks'][1]['pages'][1] = $payload;\n    $o = execute(new Request(apply: true), $f);\n    expect($o['exit_code'] === 2 && $o['writes'] === [], 'partial source cannot write');\n    expect(!in_array('crm_map', call_kinds($o), true), 'no map before complete page');\n    expect($o['state'][1]['last_success'] === ['ok'=>true,'marker'=>'before'], 'old success retained');\n}",
+      "one": "6"
+    },
+    "19": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$f['filters'] = [1,2];\n$f['tasks'][2] = task(row('T-3'));\n$o = execute(new Request(apply: true, maxPages: 1), $f);\nexpect($o['exit_code'] === 2 && $o['filters'][1]['reason'] === 'source_page_budget_exhausted', 'budget blocks first filter');\nexpect(array_column($o['writes'], 'origin') === ['T-3'], 'next filter only');\nexpect(occurs($o['trace'], 'run:finish') === 1, 'one finish');",
+      "one": "7"
+    },
+    "20": {
+      "type": "action",
+      "style": "",
+      "content": "foreach ([['complete'=>false,'rows'=>[]], ['complete'=>true,'rows'=>[null]],\n          ['complete'=>true,'rows'=>[['origin'=>'T-1','id'=>4],['origin'=>'T-1','id'=>5]]]] as $map) {\n    $f = sample();\n    $f['filters'] = [1,2];\n    $f['tasks'][1]['crm_map'] = $map;\n    $o = execute(new Request(apply: true), $f);\n    expect($o['status'] === 'fatal' && $o['exit_code'] === 1 && $o['writes'] === [], 'bad map blocks writes');\n    expect(array_keys($o['filters']) === [1] && occurs($o['trace'], 'run:finish') === 1, 'no later filter; one finish');\n}",
+      "one": "8"
+    },
+    "21": {
+      "type": "action",
+      "style": "",
+      "content": "$r = row('T-X');\n$f = ['filters'=>[1,2], 'tasks'=>[1=>task($r,$r),2=>task($r)], 'receipts'=>['T-X'=>['http'=>200,'result'=>true]]];\n$o = execute(new Request(apply: true), $f);\nexpect($o['exit_code'] === 2 && $o['unknown_origins'] === ['T-X'], 'unknown create');\nexpect(array_column($o['writes'], 'origin') === ['T-X'], 'no renewed add');\nexpect(occurs(call_kinds($o), 'crm_reconcile') === 1, 'one reconciliation');\nexpect($o['filters'][2]['record_errors'] === [['origin'=>'T-X','reason'=>'unconfirmed_create_blocked']], 'same ID blocked across filters');\nexpect(array_column($o['journal'], 'status') === ['pending','unknown'], 'uncertain journal');",
+      "one": "9"
+    },
+    "22": {
+      "type": "action",
+      "style": "",
+      "content": "$f = ['filters'=>[1], 'tasks'=>[1=>task(row('T-X'))],\n      'receipts'=>['T-X'=>['http'=>503]], 'reconcile'=>['T-X'=>81]];\n$o = execute(new Request(apply: true), $f);\nexpect($o['exit_code'] === 0 && $o['deals']['T-X']['id'] === 81, 'found the create');\nexpect(count($o['writes']) === 1 && $o['unknown_origins'] === [], 'no retry');\nexpect(end($o['journal'])['status'] === 'applied', 'receipt confirmed by lookup');",
+      "one": "10"
+    },
+    "23": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$o = execute(new Request(apply: true, limit: 1), $f);\nexpect($o['status'] === 'partial' && count($o['writes']) === 1, 'limited import');\n$reports = array_filter($o['calls'], fn ($r) => $r['kind'] === 'report');\nexpect(array_column($reports, 'status') === ['partial'], 'report marks limit');\nexpect($o['filters'][1]['partial'] === true && $o['state'][1]['last_success'] === ['ok'=>true,'marker'=>'before'], 'limit preserves complete success');\n$f['tasks'][1] = task(row('T-1'));\n$exact = execute(new Request(apply: true, limit: 1), $f);\nexpect($exact['status'] === 'complete' && $exact['state'][1]['last_success']['ok'] === true, 'exact limit is complete');",
+      "one": "11"
+    },
+    "24": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$f['report'] = false;\n$o = execute(new Request(apply: true), $f);\nexpect($o['status'] === 'complete' && $o['exit_code'] === 3, 'independent report failure');\nexpect($o['report'] === 'failed' && $o['mail'] === 'not_requested', 'no false CRM failure notice');\nexpect(count($o['writes']) === 2 && occurs(call_kinds($o), 'report') === 1, 'no replay');",
+      "one": "12"
+    },
+    "25": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$f['login'] = [401,401,200];\n$o = execute(new Request(apply: true), $f);\nexpect($o['exit_code'] === 1 && occurs(call_kinds($o), 'login') === 2, 'single relogin');\nexpect($o['writes'] === [] && occurs($o['trace'], 'run:finish') === 1, 'finish after failed login');\n$f['login'] = [401,200];\n$f['tasks'][1]['poll'] = ['pending','pending','ready'];\n$o = execute(new Request(apply: true, maxPolls: 2), $f);\nexpect($o['filters'][1]['reason'] === 'poll_budget_exhausted', 'poll bounded');\nexpect(occurs(call_kinds($o), 'poll') === 2 && $o['writes'] === [], 'poll stop before write');",
+      "one": "13"
+    },
+    "26": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$f['journal_pending'] = false;\n$o = execute(new Request(apply: true), $f);\nexpect($o['exit_code'] === 2 && $o['writes'] === [] && $o['journal'] === [], 'no unjournaled write');\n$f['journal_pending'] = true;\n$f['journal_receipt'] = false;\n$o = execute(new Request(apply: true), $f);\nexpect($o['exit_code'] === 2 && count($o['writes']) === 2, 'failed receipt does not replay');\nexpect($o['deals']['T-2']['fields']['ORIGIN_ID'] === 'T-2', 'confirmed deal remains');\nexpect($o['state'][1]['last_success'] === ['ok'=>true,'marker'=>'before'], 'no false success');",
+      "one": "14"
+    },
+    "27": {
+      "type": "action",
+      "style": "",
+      "content": "$f = sample();\n$f['tasks'][1] = task(['seldonId'=>'T-1','organizer'=>['inn'=>'100'],'purchasePrice'=>1]);\n$o = execute(new Request(apply: true), $f);\nexpect($o['exit_code'] === 0 && $o['writes'][0]['fields'] === ['UF_CRM_CUSTOMER_INN_FN'=>'100'], 'only supplied usable fields');\nexpect($o['deals']['T-1']['fields']['TITLE'] === 'Старый заголовок' && $o['deals']['T-1']['fields']['OPPORTUNITY'] === 500, 'no title or orphan amount update');\n$f['receipts'] = ['T-1'=>['http'=>200,'result'=>false]];\n$o = execute(new Request(apply: true), $f);\nexpect(end($o['journal'])['status'] === 'failed' && $o['exit_code'] === 2, 'explicit update denial');",
+      "one": "15"
+    },
+    "28": {
+      "type": "action",
+      "style": "",
+      "content": "foreach ([\n    [new Request(apply:true, filters:[0]), sample(), 'invalid_input', []],\n    [new Request(apply:true, mode:'new', dateFrom:'2026-02-30', dateTo:'2026-03-01'), sample(), 'invalid_input', []],\n    [new Request(apply:true), sample()+['lock'=>'busy'], 'busy', ['lock']],\n    [new Request(apply:true), sample()+['lock'=>'error'], 'lock_error', ['lock']]\n] as [$request,$fixture,$reason,$calls]) {\n    $o = execute($request,$fixture);\n    expect($o['reason'] === $reason && $o['exit_code'] === 1, 'classified early exit');\n    expect(call_kinds($o) === $calls && occurs($o['trace'], 'run:finish') === 1, 'no early effects beyond lock');\n}",
+      "one": "29"
+    },
+    "29": {
+      "type": "branch",
+      "style": "",
+      "branchId": 13,
+      "content": "subject_parity | Тема закупки не заменяет заголовок сделки",
+      "one": "30"
+    },
+    "30": {
+      "type": "action",
+      "style": "",
+      "one": "1",
+      "content": "$f = sample();\n$f['tasks'][1] = task(['seldonId'=>'T-1','subject'=>'Новый предмет']);\n$o = execute(new Request(apply: true), $f);\nexpect($o['exit_code'] === 0, 'partial subject must still update its own field');\nexpect($o['writes'][0]['fields'] === ['UF_CRM_PROCUREMET_NAME_FN'=>'Новый предмет'], 'partial subject updates only UF; not TITLE');\nexpect($o['deals']['T-1']['fields']['TITLE'] === 'Старый заголовок', 'existing title survives');\nexpect($o['deals']['T-1']['fields']['UF_CRM_PROCUREMET_NAME_FN'] === 'Новый предмет', 'procurement name updated');\n$f['tasks'][1] = task(['seldonId'=>'T-1','subject'=>'Другой предмет','notificationNumber'=>'N-7',\n                       'organizer'=>['name'=>'Покупатель','inn'=>'123']]);\n$o = execute(new Request(apply: true), $f);\nexpect($o['writes'][0]['fields']['TITLE'] === 'Тендер N-7 | Покупатель ( ИНН:123)', 'complete data may update separately derived title');\nexpect($o['writes'][0]['fields']['UF_CRM_PROCUREMET_NAME_FN'] === 'Другой предмет', 'subject stored separately also for complete data');"
+    }
+  }
+}

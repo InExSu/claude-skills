@@ -1,0 +1,330 @@
+{
+  "type": "drakon",
+  "name": "Импорт: управляющий автомат прогона",
+  "style": "",
+  "items": {
+    "1": {
+      "type": "end",
+      "style": ""
+    },
+    "2": {
+      "type": "header",
+      "style": "",
+      "content": "Импорт: управляющий автомат прогона"
+    },
+    "3": {
+      "type": "branch",
+      "branchId": 0,
+      "style": "",
+      "content": "start | Допуск прогона",
+      "one": "24"
+    },
+    "4": {
+      "type": "branch",
+      "branchId": 1,
+      "style": "",
+      "content": "mode | Выбор режима",
+      "one": "25"
+    },
+    "5": {
+      "type": "branch",
+      "branchId": 2,
+      "style": "",
+      "content": "lock | Попытка блокировки",
+      "one": "27"
+    },
+    "6": {
+      "type": "branch",
+      "branchId": 3,
+      "style": "",
+      "content": "login | Авторизация",
+      "one": "29"
+    },
+    "7": {
+      "type": "branch",
+      "branchId": 4,
+      "style": "",
+      "content": "retry_login | Один повтор входа",
+      "one": "30"
+    },
+    "8": {
+      "type": "branch",
+      "branchId": 5,
+      "style": "",
+      "content": "select | Выбор фильтров",
+      "one": "32"
+    },
+    "9": {
+      "type": "branch",
+      "branchId": 6,
+      "style": "",
+      "content": "queue | Очередь фильтров",
+      "one": "33"
+    },
+    "10": {
+      "type": "branch",
+      "branchId": 7,
+      "style": "",
+      "content": "filter | Синхронизация одного фильтра",
+      "one": "35"
+    },
+    "11": {
+      "type": "branch",
+      "branchId": 8,
+      "style": "",
+      "content": "budget | Общий лимит записей",
+      "one": "36"
+    },
+    "12": {
+      "type": "branch",
+      "branchId": 9,
+      "style": "",
+      "content": "limited | Проверка необработанной очереди",
+      "one": "37"
+    },
+    "13": {
+      "type": "branch",
+      "branchId": 10,
+      "style": "",
+      "content": "invalid | Отказ во входных данных",
+      "one": "38"
+    },
+    "14": {
+      "type": "branch",
+      "branchId": 11,
+      "style": "",
+      "content": "lock_error | Отказ блокировки",
+      "one": "39"
+    },
+    "15": {
+      "type": "branch",
+      "branchId": 12,
+      "style": "",
+      "content": "login_error | Ошибка входа",
+      "one": "40"
+    },
+    "16": {
+      "type": "branch",
+      "branchId": 13,
+      "style": "",
+      "content": "selection_error | Ошибка выбора фильтра",
+      "one": "41"
+    },
+    "17": {
+      "type": "branch",
+      "branchId": 14,
+      "style": "",
+      "content": "report_gate | Условия отчёта",
+      "one": "42"
+    },
+    "18": {
+      "type": "branch",
+      "branchId": 15,
+      "style": "",
+      "content": "report_setting | Настроен ли отчёт",
+      "one": "43"
+    },
+    "19": {
+      "type": "branch",
+      "branchId": 16,
+      "style": "",
+      "content": "report | Публикация отчёта",
+      "one": "44"
+    },
+    "20": {
+      "type": "branch",
+      "branchId": 17,
+      "style": "",
+      "content": "mail_gate | Условия уведомления",
+      "one": "45"
+    },
+    "21": {
+      "type": "branch",
+      "branchId": 18,
+      "style": "",
+      "content": "mail | Уведомление",
+      "one": "46"
+    },
+    "22": {
+      "type": "branch",
+      "branchId": 19,
+      "style": "",
+      "content": "finish | Единый итог и освобождение блокировки",
+      "one": "47"
+    },
+    "23": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['valid']",
+      "one": "4",
+      "two": "13"
+    },
+    "24": {
+      "type": "action",
+      "style": "",
+      "content": "initialize($ctx);",
+      "one": "23"
+    },
+    "25": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['request']->apply",
+      "one": "5",
+      "two": "6"
+    },
+    "26": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['locked']",
+      "one": "6",
+      "two": "14"
+    },
+    "27": {
+      "type": "action",
+      "style": "",
+      "content": "acquire($ctx);",
+      "one": "26"
+    },
+    "28": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['authenticated']",
+      "one": "8",
+      "two": "7"
+    },
+    "29": {
+      "type": "action",
+      "style": "",
+      "content": "login($ctx);",
+      "one": "28"
+    },
+    "30": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['retry_login']",
+      "one": "6",
+      "two": "15"
+    },
+    "31": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['selection_ok']",
+      "one": "9",
+      "two": "16"
+    },
+    "32": {
+      "type": "action",
+      "style": "",
+      "content": "select_filters($ctx);",
+      "one": "31"
+    },
+    "33": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "has_filter($ctx)",
+      "one": "10",
+      "two": "17"
+    },
+    "34": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['fatal']",
+      "one": "17",
+      "two": "11"
+    },
+    "35": {
+      "type": "action",
+      "style": "",
+      "content": "run_filter($ctx);\nadvance_filter($ctx);",
+      "one": "34"
+    },
+    "36": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "limit_hit($ctx)",
+      "one": "12",
+      "two": "9"
+    },
+    "37": {
+      "type": "action",
+      "style": "",
+      "content": "mark_remaining($ctx);",
+      "one": "17"
+    },
+    "38": {
+      "type": "action",
+      "style": "",
+      "content": "fail_run($ctx, 'invalid_input');",
+      "one": "22"
+    },
+    "39": {
+      "type": "action",
+      "style": "",
+      "content": "fail_run($ctx, $ctx['lock_reason']);",
+      "one": "22"
+    },
+    "40": {
+      "type": "action",
+      "style": "",
+      "content": "fail_run($ctx, 'login_failed');",
+      "one": "17"
+    },
+    "41": {
+      "type": "action",
+      "style": "",
+      "content": "fail_run($ctx, 'filter_selection_failed');",
+      "one": "17"
+    },
+    "42": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['request']->apply",
+      "one": "18",
+      "two": "22"
+    },
+    "43": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['port']->reportEnabled",
+      "one": "19",
+      "two": "20"
+    },
+    "44": {
+      "type": "action",
+      "style": "",
+      "content": "publish_report($ctx);",
+      "one": "20"
+    },
+    "45": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "should_notify($ctx)",
+      "one": "21",
+      "two": "22"
+    },
+    "46": {
+      "type": "action",
+      "style": "",
+      "content": "notify($ctx);",
+      "one": "22"
+    },
+    "47": {
+      "type": "action",
+      "style": "",
+      "content": "finish($ctx);",
+      "one": "1"
+    }
+  }
+}

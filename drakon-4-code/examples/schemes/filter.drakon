@@ -1,0 +1,335 @@
+{
+  "type": "drakon",
+  "name": "Импорт: управляющий автомат одного фильтра",
+  "style": "",
+  "items": {
+    "1": {
+      "type": "end",
+      "style": ""
+    },
+    "2": {
+      "type": "header",
+      "style": "",
+      "content": "Импорт: управляющий автомат одного фильтра"
+    },
+    "3": {
+      "type": "branch",
+      "branchId": 0,
+      "style": "",
+      "content": "start | Задача фильтра",
+      "one": "23"
+    },
+    "4": {
+      "type": "branch",
+      "branchId": 1,
+      "style": "",
+      "content": "poll | Опрос задачи",
+      "one": "25"
+    },
+    "5": {
+      "type": "branch",
+      "branchId": 2,
+      "style": "",
+      "content": "poll_budget | Бюджет опроса",
+      "one": "26"
+    },
+    "6": {
+      "type": "branch",
+      "branchId": 3,
+      "style": "",
+      "content": "fetch | Загрузка и проверка страницы",
+      "one": "28"
+    },
+    "7": {
+      "type": "branch",
+      "branchId": 4,
+      "style": "",
+      "content": "check_eof | Полная выдача",
+      "one": "29"
+    },
+    "8": {
+      "type": "branch",
+      "branchId": 5,
+      "style": "",
+      "content": "map | Чтение полной и однозначной карты",
+      "one": "31"
+    },
+    "9": {
+      "type": "branch",
+      "branchId": 6,
+      "style": "",
+      "content": "plan | Планирование по уникальным ID",
+      "one": "33"
+    },
+    "10": {
+      "type": "branch",
+      "branchId": 7,
+      "style": "",
+      "content": "preview | Предпросмотр без записей",
+      "one": "34"
+    },
+    "11": {
+      "type": "branch",
+      "branchId": 8,
+      "style": "",
+      "content": "choose | Следующая запись",
+      "one": "48"
+    },
+    "12": {
+      "type": "branch",
+      "branchId": 9,
+      "style": "",
+      "content": "write_gate | Разрешение записи",
+      "one": "36"
+    },
+    "13": {
+      "type": "branch",
+      "branchId": 10,
+      "style": "",
+      "content": "defer | Отложить неизвестное создание",
+      "one": "37"
+    },
+    "14": {
+      "type": "branch",
+      "branchId": 11,
+      "style": "",
+      "content": "pending | Сохранить намерение",
+      "one": "39"
+    },
+    "15": {
+      "type": "branch",
+      "branchId": 12,
+      "style": "",
+      "content": "write | Выполнить изменение сделки",
+      "one": "41"
+    },
+    "16": {
+      "type": "branch",
+      "branchId": 13,
+      "style": "",
+      "content": "unknown_kind | Определить необходимость сверки",
+      "one": "42"
+    },
+    "17": {
+      "type": "branch",
+      "branchId": 14,
+      "style": "",
+      "content": "reconcile | Сверить неопределённое создание",
+      "one": "43"
+    },
+    "18": {
+      "type": "branch",
+      "branchId": 15,
+      "style": "",
+      "content": "receipt | Зафиксировать исход записи",
+      "one": "44"
+    },
+    "19": {
+      "type": "branch",
+      "branchId": 16,
+      "style": "",
+      "content": "local_error | Пропуск фильтра без CRM-записей",
+      "one": "45"
+    },
+    "20": {
+      "type": "branch",
+      "branchId": 17,
+      "style": "",
+      "content": "map_error | Фатальный отказ карты CRM",
+      "one": "46"
+    },
+    "21": {
+      "type": "branch",
+      "branchId": 18,
+      "style": "",
+      "content": "settle | Итог фильтра",
+      "one": "47"
+    },
+    "22": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "(bool) ($ctx['filter_error'])",
+      "one": "19",
+      "two": "4"
+    },
+    "23": {
+      "type": "action",
+      "style": "",
+      "content": "begin_filter($ctx);",
+      "one": "22"
+    },
+    "24": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['ready']",
+      "one": "6",
+      "two": "5"
+    },
+    "25": {
+      "type": "action",
+      "style": "",
+      "content": "poll($ctx);",
+      "one": "24"
+    },
+    "26": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "can_poll($ctx)",
+      "one": "4",
+      "two": "19"
+    },
+    "27": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "(bool) ($ctx['filter_error'])",
+      "one": "19",
+      "two": "7"
+    },
+    "28": {
+      "type": "action",
+      "style": "",
+      "content": "fetch_page($ctx);",
+      "one": "27"
+    },
+    "29": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['pages_complete']",
+      "one": "8",
+      "two": "6"
+    },
+    "30": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "(bool) ($ctx['filter_error'])",
+      "one": "20",
+      "two": "9"
+    },
+    "31": {
+      "type": "action",
+      "style": "",
+      "content": "read_map($ctx);",
+      "one": "30"
+    },
+    "32": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['request']->apply",
+      "one": "11",
+      "two": "10"
+    },
+    "33": {
+      "type": "action",
+      "style": "",
+      "content": "build_plan($ctx);",
+      "one": "32"
+    },
+    "34": {
+      "type": "action",
+      "style": "",
+      "content": "preview($ctx);",
+      "one": "21"
+    },
+    "35": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['record_ready']",
+      "one": "12",
+      "two": "21"
+    },
+    "36": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "write_allowed($ctx)",
+      "one": "14",
+      "two": "13"
+    },
+    "37": {
+      "type": "action",
+      "style": "",
+      "content": "defer_record($ctx);",
+      "one": "11"
+    },
+    "38": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['pending_ok']",
+      "one": "15",
+      "two": "11"
+    },
+    "39": {
+      "type": "action",
+      "style": "",
+      "content": "save_pending($ctx);",
+      "one": "38"
+    },
+    "40": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['receipt'] === 'unknown'",
+      "one": "16",
+      "two": "18"
+    },
+    "41": {
+      "type": "action",
+      "style": "",
+      "content": "write_deal($ctx);",
+      "one": "40"
+    },
+    "42": {
+      "type": "question",
+      "style": "",
+      "flag1": 1,
+      "content": "$ctx['record']['action'] === 'create'",
+      "one": "17",
+      "two": "18"
+    },
+    "43": {
+      "type": "action",
+      "style": "",
+      "content": "reconcile($ctx);",
+      "one": "18"
+    },
+    "44": {
+      "type": "action",
+      "style": "",
+      "content": "save_receipt($ctx);",
+      "one": "11"
+    },
+    "45": {
+      "type": "action",
+      "style": "",
+      "content": "fail_filter($ctx, false);",
+      "one": "21"
+    },
+    "46": {
+      "type": "action",
+      "style": "",
+      "content": "fail_filter($ctx, true);",
+      "one": "21"
+    },
+    "47": {
+      "type": "action",
+      "style": "",
+      "content": "settle_filter($ctx);",
+      "one": "1"
+    },
+    "48": {
+      "type": "action",
+      "style": "",
+      "content": "$ctx['record_ready'] = next_record($ctx);",
+      "one": "35"
+    }
+  }
+}

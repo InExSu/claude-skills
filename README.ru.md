@@ -4,7 +4,7 @@
 
 **Коллекция [Agent Skills](https://agentskills.io) для AI-агентов** — стандарты кода, дисциплина тестирования, архитектурные паттерны, проектирование агентов и инструменты для диаграмм DRAKON. Подходит любому агенту, реализующему открытый стандарт, в том числе [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-31-blue?style=flat-square)](#-каталог-скиллов)
+[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-32-blue?style=flat-square)](#-каталог-скиллов)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-под-микроскопом)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-каталог-скиллов)
@@ -99,6 +99,7 @@ flowchart LR
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Принципы архитектуры ИИ-агентов из отечественной психологической школы — Лурия, Выготский, Бернштейн, Бахтин: внутренняя речь, сенсомоторные петли, смыслообразование. |
 | **[drakonhub](drakonhub/SKILL.md)** | Превращает обычный текст в файл JSON с диаграммой ДРАКОН (`.drakon`) и структурированные ментальные карты (`.graf`): точная JSON-схема, семантика иконок, правила языка, валидатор и шаблоны. Просмотр — [DrakonHub](https://drakonhub.com/) Степана Митькина. |
 | **[drakon-silhouette](drakon-silhouette/SKILL.md)** | Быстрый силуэт ДРАКОН по коду: найти конечный автомат управления по Шалыто — управляющие состояния и переходы — и отбросить вычислительные состояния. Компактный DSL `.sil`, компилятор на чистом Python, без headless-движка. |
+| **[drakon-4-code](drakon-4-code/SKILL.md)** | Сохраняет и переиспользует опыт создания DRAKON-схем как источника истины для генерации кода на любом языке: сгенерированные артефакты, приёмочные тесты и мутационные проверки. |
 | **[browser-background](browser-background/SKILL.md)** | Фоновая автоматизация браузера через `orca computer`: никогда `--restore-window`, по возможности `--no-screenshot`, фокус по индексам из `get-app-state` — окно не перехватывает ввод. |
 | **[orca-ade](orca-ade/SKILL.md)** | Управление Orca ADE CLI из агента: репозитории, worktree, терминалы, запуск/чтение/ожидание/уборка субагентов. Критический урок — проверяй бинарник агента в PATH до `worktree create --agent`. |
 | **[casual-game-graphics](casual-game-graphics/SKILL.md)** | Графика и визуальный фидбек простых браузерных игр (три-в-ряд, кликеры, головоломки): таблица game-feel событий, удержание в первые 10 секунд, бюджеты производительности, адаптивное качество, доступность. Антипаттерны запрещены. |
