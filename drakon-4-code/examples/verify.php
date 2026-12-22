@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace SeldonDrakon;
+namespace DrakonExample;
 
 require_once __DIR__ . '/fixtures.php';
 
@@ -104,7 +104,7 @@ function verify(string $root): void
         [$rc,$out,$err] = run_local($temp, ['generate.php']);
         expect($rc === 0, $out . $err);
         [$rc,,$err] = run_local($temp, ['generated/test_engine.php','test_subject_parity']);
-        expect($rc === 1 && str_contains($err, 'Expectation failed: partial subject updates only UF'),
+        expect($rc === 1 && str_contains($err, 'Expectation failed: partial subject updates only SUBJECT'),
             'reintroduced subject-based TITLE must fail the unchanged acceptance test');
         echo "PASS negative partial-subject mutation\n";
     } finally {
