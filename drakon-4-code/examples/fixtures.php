@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace SeldonDrakon;
+namespace DrakonExample;
 
 function row(string $id, string $subject = 'Синтетический тендер'): array
 {
-    return ['seldonId'=>$id, 'subject'=>$subject, 'purchasePrice'=>500, 'currency'=>['code'=>'RUB']];
+    return ['sourceId'=>$id, 'subject'=>$subject, 'purchasePrice'=>500, 'currency'=>['code'=>'RUB']];
 }
 
 function task(array ...$rows): array

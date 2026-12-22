@@ -1,8 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace SeldonDrakon;
+namespace DrakonExample;
 
+if (!is_file(__DIR__ . '/generated/engine.php')) {
+    fwrite(STDERR, "Run php generate.php first (no generated engine in a clean checkout).\n");
+    exit(1);
+}
 require_once __DIR__ . '/generated/engine.php';
 require_once __DIR__ . '/fixtures.php';
 
@@ -70,7 +74,7 @@ function main_cli(array $args): int
     try {
         $o = parse_cli($args);
         if (isset($o['help'])) {
-            echo "Offline Seldon → Bitrix24 simulation; --apply affects only the fixture in memory.\n"
+            echo "Offline source → CRM simulation; --apply affects only the fixture in memory.\n"
                 . "Usage: php cli.php [--dry-run|--apply] [--mode new|update] [--filter-id 1,2]\n"
                 . "   [--date-from YYYY-MM-DD --date-to YYYY-MM-DD] [--limit N]\n"
                 . "   [--max-pages N] [--max-polls N] [--fixture path.json]\n";

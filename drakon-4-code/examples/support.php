@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace SeldonDrakon;
+namespace DrakonExample;
 
 /** Offline vocabulary for the generated machines. This file never uses network or production config. */
 final readonly class Request
@@ -193,11 +193,11 @@ function fetch_page(array &$ctx): void
         return;
     }
     foreach ($page['purchases'] as $row) {
-        if (!is_array($row) || !origin_ok($row['seldonId'] ?? null)) {
+        if (!is_array($row) || !origin_ok($row['sourceId'] ?? null)) {
             $ctx['filter_error'] = 'malformed_purchase';
             return;
         }
-        $ctx['rows'][$row['seldonId']] ??= $row;
+        $ctx['rows'][$row['sourceId']] ??= $row;
     }
     $next = $page['next'];
     if ($next === null) {
@@ -266,10 +266,10 @@ function map_fields(array $row, bool $existing): array
     $name = field_text($organizer['name'] ?? null);
     $inn = field_text($organizer['inn'] ?? null);
     if (!$existing || ($number !== '' && $name !== '' && $inn !== '')) {
-        $fields['TITLE'] = sprintf('Тендер %s | %s ( ИНН:%s)', $number ?: $row['seldonId'], $name, $inn);
+        $fields['TITLE'] = sprintf('Тендер %s | %s ( ИНН:%s)', $number ?: $row['sourceId'], $name, $inn);
     }
     if ($subject !== '') {
-        $fields['UF_CRM_PROCUREMET_NAME_FN'] = $subject;
+        $fields['SUBJECT'] = $subject;
     }
     $amount = $row['purchasePrice'] ?? null;
     $currency = $row['currency'] ?? null;
@@ -282,15 +282,15 @@ function map_fields(array $row, bool $existing): array
         $fields['CURRENCY_ID'] = strtoupper($currency);
     }
     if ($inn !== '') {
-        $fields['UF_CRM_CUSTOMER_INN_FN'] = $inn;
+        $fields['CUSTOMER_TAX_ID'] = $inn;
     }
     $link = field_text($row['purchaseLink'] ?? null);
     if ($link !== '') {
-        $fields['UF_CRM_PROCUREMET_LINK_FN'] = $link;
+        $fields['SOURCE_LINK'] = $link;
     }
     if (!$existing) {
-        $fields['ORIGIN_ID'] = $row['seldonId'];
-        $fields['ORIGINATOR_ID'] = 'seldon';
+        $fields['ORIGIN_ID'] = $row['sourceId'];
+        $fields['ORIGINATOR_ID'] = 'fixture-source';
     }
     return $fields;
 }
@@ -299,7 +299,7 @@ function build_plan(array &$ctx): void
 {
     $result = [];
     foreach ($ctx['rows'] as $row) {
-        $origin = $row['seldonId'];
+        $origin = $row['sourceId'];
         $id = $ctx['map'][$origin] ?? null;
         $fields = map_fields($row, $id !== null);
         $action = $id === null ? 'create' : ($fields === [] ? 'skip' : 'update');
