@@ -1,0 +1,105 @@
+{
+  "domains": {
+    "orders": {
+      "alphabet": [
+        null, [[1,1]], [[2,3]], [[2,1]], [[1,0,4]], [[1,null,1]],
+        [[2,null,null,2]], [[1,null,null,null,7]],
+        [[1,1],[2,1]], [[1,null,null,null],[2,null,null,5]],
+        [[1,0],[2,2]], [[1,4],[4,3],[1,2]]
+      ],
+      "maxLength": 2
+    }
+  },
+  "initial": {
+    "reserved": 0, "released": 0,
+    "reply": null, "hadReply": false, "attempt": 0, "askStart": 0
+  },
+  "rules": {
+    "Получить список заказов": {
+      "note": ["concat", "Заказов в списке — ", ["len", "$orders"]]
+    },
+    "Для каждого заказа": {
+      "each": "$orders", "as": "order", "index": "oi",
+      "note": ["concat", "Заказ ", ["add", "$oi", 1], " из ", ["len", "$orders"]]
+    },
+    "Заказ оплачен?": {"test": ["ne", "$order", null]},
+    "Напомнить об оплате": {"emit": "remind"},
+    "Для каждой позиции": {
+      "each": ["if", ["eq", "$order", null], ["lit", []], "$order"],
+      "as": "line", "index": "li",
+      "note": ["concat", "Позиция ", ["add", "$li", 1], " из ", ["len", "$order"],
+               " · нужно ", ["at", "$line", 0], " шт."]
+    },
+    "Сбросить ответ": {"set": {"reply": null, "askStart": ["count", "$events", "ask"]}},
+    "Обнулить счётчик попыток": {"set": {"attempt": 0}},
+    "#19": {
+      "test": ["and", ["eq", "$reply", null], ["lt", "$attempt", ["number", "$label"]]],
+      "note": ["if", ["ne", "$reply", null], "Ответ есть",
+               ["if", ["ge", "$attempt", ["number", "$label"]], "Лимит исчерпан",
+                ["concat", "Попытка ", ["add", "$attempt", 1], " из ", ["number", "$label"]]]]
+    },
+    "Запросить остаток": {
+      "set": {
+        "hadReply": ["ne", "$reply", null],
+        "reply": ["at", "$line", ["add", "$attempt", 1], null]
+      },
+      "emit": "ask",
+      "note": ["if", ["eq", "$reply", null], "Ответа нет", ["concat", "Остаток — ", "$reply", " шт."]]
+    },
+    "Учесть попытку": {
+      "set": {"attempt": ["add", "$attempt", 1]},
+      "note": ["concat", "Запросов по позиции — ", "$attempt"]
+    },
+    "Ответ получен?": {"test": ["ne", "$reply", null]},
+    "Товара хватает?": {"test": ["ge", "$reply", ["at", "$line", 0]]},
+    "Зарезервировать нужное количество": {
+      "set": {"reserved": ["add", "$reserved", 1]}, "emit": "reserve",
+      "note": ["concat", "Резерв — ", ["at", "$line", 0], " шт."]
+    },
+    "Отметить нехватку": {"emit": "short"},
+    "Передать позицию на ручную проверку": {"emit": "review"},
+    "Всё зарезервировано?": {
+      "test": ["and", ["ne", "$order", null], ["eq", "$reserved", ["len", "$order"]]]
+    },
+    "Передать заказ на сборку": {"emit": "assemble"},
+    "Снять резервы заказа": {
+      "set": {"released": "$reserved", "reserved": 0}, "emit": "release",
+      "note": ["concat", "Снято резервов — ", "$released"]
+    },
+    "Отложить заказ": {"emit": "hold"},
+    "Записать итог заказа": {
+      "set": {"reserved": 0}, "emit": "log",
+      "note": ["concat", "Заказ № ", ["add", "$oi", 1]]
+    },
+    "Отправить сводный отчёт": {"emit": "report"}
+  },
+  "invariants": {
+    "Напоминание только без оплаты": ["or", ["ne", "$event", "remind"], ["eq", "$order", null]],
+    "Заказ без оплаты обходит склад": ["or",
+      ["and", ["ne", "$event", "ask"], ["ne", "$event", "release"], ["ne", "$event", "assemble"]],
+      ["ne", "$order", null]],
+    "Не более трёх запросов на позицию": ["le", ["sub", ["count", "$events", "ask"], "$askStart"], 3],
+    "Полученный ответ завершает запросы": ["or", ["ne", "$event", "ask"], ["not", "$hadReply"]],
+    "Резерв только при достаточном остатке": ["or", ["ne", "$event", "reserve"],
+      ["and", ["ne", "$reply", null], ["ge", "$reply", ["at", "$line", 0]]]],
+    "Нехватка требует ответа ниже заявки": ["or", ["ne", "$event", "short"],
+      ["and", ["ne", "$reply", null], ["lt", "$reply", ["at", "$line", 0]]]],
+    "Ручная проверка после трёх запросов без ответа": ["or", ["ne", "$event", "review"],
+      ["and", ["eq", "$reply", null], ["eq", ["sub", ["count", "$events", "ask"], "$askStart"], 3]]],
+    "На сборку только с полным резервом": ["or", ["ne", "$event", "assemble"],
+      ["eq", "$reserved", ["len", "$order"]]],
+    "Полный резерв нельзя снимать": ["or", ["ne", "$event", "release"],
+      ["lt", "$released", ["len", "$order"]]],
+    "Отложить только после снятия резервов": ["or", ["ne", "$event", "hold"],
+      ["and", ["eq", "$reserved", 0], ["eq", ["at", "$events", ["sub", ["len", "$events"], 2]], "release"]]],
+    "В журнале по одной записи на заказ": ["or", ["ne", "$event", "log"],
+      ["eq", ["count", "$events", "log"], ["add", "$oi", 1]]]
+  },
+  "post": {
+    "Каждый заказ попал в журнал": ["eq", ["count", "$events", "log"], ["len", "$orders"]],
+    "По каждому заказу принято решение": ["eq", ["len", "$orders"],
+      ["add", ["count", "$events", "remind"], ["add", ["count", "$events", "hold"], ["count", "$events", "assemble"]]]],
+    "Один сводный отчёт в конце": ["and", ["eq", ["count", "$events", "report"], 1],
+      ["eq", ["at", "$events", ["sub", ["len", "$events"], 1]], "report"]]
+  }
+}
