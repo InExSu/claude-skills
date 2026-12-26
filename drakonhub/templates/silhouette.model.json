@@ -1,0 +1,19 @@
+{
+  "domains": {"available": [true, false]},
+  "rules": {
+    "Принять заказ": {"emit": "accept"},
+    "Товар в наличии?": {"test": "$available"},
+    "Оформить доставку": {"emit": "ship"},
+    "Предложить альтернативу": {"emit": "offer"},
+    "Отменить заявку": {"emit": "cancel"},
+    "Отправить уведомление": {"emit": "notify"}
+  },
+  "invariants": {
+    "Отгружать только при наличии": ["or", "$available", ["ne", "$event", "ship"]]
+  },
+  "post": {
+    "Один итог по заказу": ["eq", "$events", ["if", "$available",
+      ["lit", ["accept", "ship", "notify"]],
+      ["lit", ["accept", "offer", "cancel", "notify"]]]]
+  }
+}
