@@ -1,0 +1,12 @@
+[
+  {"case":"Пустое утро","orders":[],"expected":["report"]},
+  {"case":"Неоплаченный заказ","orders":[null],"expected":["remind","log","report"]},
+  {"case":"Ровно хватает","orders":[[[3,3]]],"expected":["ask","reserve","assemble","log","report"]},
+  {"case":"Ответ со второй попытки","orders":[[[2,null,5]]],"expected":["ask","ask","reserve","assemble","log","report"]},
+  {"case":"Ответ на последней попытке","orders":[[[2,null,null,2]]],"expected":["ask","ask","ask","reserve","assemble","log","report"]},
+  {"case":"Нулевой остаток — ответ","orders":[[[1,0,4]]],"expected":["ask","short","release","hold","log","report"]},
+  {"case":"Склад молчит, четвёртый запрос запрещён","orders":[[[1,null,null,null,7]]],"expected":["ask","ask","ask","review","release","hold","log","report"]},
+  {"case":"Нехватка между двумя успешными позициями","orders":[[[1,4],[4,3],[1,2]]],"expected":["ask","reserve","ask","short","ask","reserve","release","hold","log","report"]},
+  {"case":"После ручной проверки следующая позиция имеет свои три попытки","orders":[[[1,null,null,null],[2,null,null,5]]],"expected":["ask","ask","ask","review","ask","ask","ask","reserve","release","hold","log","report"]},
+  {"case":"Четыре заказа, один отчёт","orders":[null,[[1,1],[2,null,2]],[[3,1]],[[1,5]]],"expected":["remind","log","ask","reserve","ask","ask","reserve","assemble","log","ask","short","release","hold","log","ask","reserve","assemble","log","report"]}
+]
