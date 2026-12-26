@@ -1,0 +1,47 @@
+[
+  {
+    "id": "empty",
+    "input": {"orders": []},
+    "events": ["summary"]
+  },
+  {
+    "id": "unpaid",
+    "input": {"orders": [{"paid": false, "need": 2, "responses": [9]}]},
+    "events": ["payment-needed", "order-done", "summary"]
+  },
+  {
+    "id": "exact-stock",
+    "input": {"orders": [{"paid": true, "need": 2, "responses": [2]}]},
+    "events": ["ask", "ship", "order-done", "summary"]
+  },
+  {
+    "id": "zero-is-answer",
+    "input": {"orders": [{"paid": true, "need": 2, "responses": [0, 9]}]},
+    "events": ["ask", "hold", "order-done", "summary"]
+  },
+  {
+    "id": "second-attempt",
+    "input": {"orders": [{"paid": true, "need": 2, "responses": [null, 3]}]},
+    "events": ["ask", "ask", "ship", "order-done", "summary"]
+  },
+  {
+    "id": "exhausted",
+    "input": {"orders": [{"paid": true, "need": 1, "responses": [null, null, 9]}]},
+    "events": ["ask", "ask", "manual", "hold", "order-done", "summary"]
+  },
+  {
+    "id": "missing-response",
+    "input": {"orders": [{"paid": true, "need": 1, "responses": []}]},
+    "events": ["ask", "ask", "manual", "hold", "order-done", "summary"]
+  },
+  {
+    "id": "batch-resets",
+    "input": {"orders": [
+      {"paid": true, "need": 2, "responses": [null, 2]},
+      {"paid": true, "need": 3, "responses": [0, 8]},
+      {"paid": false, "need": 1, "responses": [5]},
+      {"paid": true, "need": 1, "responses": [null, 1]}
+    ]},
+    "events": ["ask", "ask", "ship", "order-done", "ask", "hold", "order-done", "payment-needed", "order-done", "ask", "ask", "ship", "order-done", "summary"]
+  }
+]
