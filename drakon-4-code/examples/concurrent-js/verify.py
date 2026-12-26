@@ -109,6 +109,86 @@ class Verify(unittest.TestCase):
         self.assertEqual((result['status'],result['runs']),('safe',14))
         self.assertEqual(self.assert_report(code=3,options=('--max-runs',1),kwargs={'max_runs':1})['status'],'incomplete')
 
+    def test_every_actor_enabled_disabled_and_immutable(self):
+        self.build();h=ConcurrentGroup(self.manifest)
+        rows=[];expected=[];enabled=disabled=0
+        for available in (False,True):
+            for responses in ([],[True],[False,True],[False,False]):
+                args={'available':available,'responses':responses};initial=h.initial(args)
+                queue=deque([initial]);seen={key(initial)}
+                while queue:
+                    state=queue.popleft();before=copy.deepcopy(state);original_args=copy.deepcopy(args)
+                    rows.append(dict(state=state,input=args,names=list(h.machines)))
+                    results=[]
+                    for name in h.machines:
+                        step=h.transition(state,args,name)
+                        self.assertEqual(state,before);self.assertEqual(args,original_args)
+                        if step is None:
+                            disabled+=1;results.append(None);continue
+                        enabled+=1;target,records=step
+                        results.append({'target':target,'records':records})
+                        k=key(target)
+                        if k not in seen:seen.add(k);queue.append(target)
+                    expected.append(results)
+        # The public advance API is exercised directly, even when the actor
+        # is disabled. Freeze the complete input/state to fail any writes.
+        runner="""import {advance} from './generated/group.mjs';
+let raw='';for await(const chunk of process.stdin)raw+=chunk;
+const freeze=x=>{if(x&&typeof x==='object'){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;};
+const result=JSON.parse(raw).map(r=>{
+    const state=freeze(r.state),input=freeze(r.input);
+    const before=JSON.stringify([state,input]);
+    const values=r.names.map(name=>{
+        const result=advance(state,input,name);
+        if(JSON.stringify([state,input])!==before)throw Error('input/config changed');
+        return result;
+    });
+    return values;
+});
+console.log(JSON.stringify(result));"""
+        p=subprocess.run(['node','--input-type=module','-e',runner],cwd=self.folder,input=json.dumps(rows),
+                         capture_output=True,text=True,timeout=40,check=True)
+        self.assertEqual(json.loads(p.stdout),expected)
+        self.assertEqual((len(rows),enabled,disabled),(169,208,299))
+        print('507 direct actor calls: 208 enabled, 299 disabled; inputs/configs immutable')
+
+    def test_optional_coverage_parity_and_witnesses(self):
+        self.build()
+        report=self.assert_report(options=('--coverage',),kwargs={'coverage':True})
+        self.assertTrue(report['coverage_complete'])
+        self.assertEqual(sum(len(modes) for modes in report['witnesses'].values()),11)
+        h=ConcurrentGroup(self.manifest)
+        for actor,modes in report['witnesses'].items():
+            for mode,witness in modes.items():
+                actual=self.cli('replay',data=witness)
+                self.assertEqual(actual,dict(status='ok',**h.replay(witness['input'],witness['trace'])))
+                self.assertEqual(actual['state']['control'][actor],mode)
+        self.assertEqual(self.assert_report(options=('--require-coverage',),kwargs={'require_coverage':True}),report)
+        self.change(self.manifest,lambda m:m['domains'].update(available=[False]))
+        self.build();restricted=self.assert_report(options=('--coverage',),kwargs={'coverage':True})
+        self.assertEqual(restricted['status'],'safe')
+        self.assertEqual(restricted['unreachable'],{'order':['SHIP','SHIPPED'],'stock':['RESERVED'],'payment':[]})
+        strict=self.assert_report(code=1,options=('--require-coverage',),kwargs={'require_coverage':True})
+        self.assertEqual(strict,{**restricted,'status':'unreachable'})
+        for flag,kwargs in [('--max-configs',{'max_configs':1}),('--max-runs',{'max_runs':1})]:
+            partial=self.assert_report(code=3,options=(flag,1,'--require-coverage'),kwargs={**kwargs,'require_coverage':True})
+            self.assertFalse(partial['coverage_complete']);self.assertNotIn('unreachable',partial)
+        self.scheme('order',lambda s:s.replace('Переход: WAIT','Переход: SHIP'))
+        self.build();bad=self.assert_report(code=1,options=('--require-coverage',),kwargs={'require_coverage':True})
+        self.assertEqual(bad['status'],'violation')
+        self.assertFalse(bad['coverage_complete']);self.assertNotIn('unreachable',bad)
+        for mutation in ('deadlock','cycle'):
+            for ext in ('dsl','drakon','model.json'):
+                shutil.copy2(EXAMPLE/('order.'+ext),self.source/('order.'+ext))
+            shutil.copy2(EXAMPLE/'group.json',self.manifest)
+            if mutation=='deadlock':
+                self.model('order',lambda m:m['rules']['Оба результата получены?'].update(test=False))
+            else:self.change(self.manifest,lambda m:m.update(waitModes={}))
+            self.build()
+            bad=self.assert_report(code=1,options=('--require-coverage',),kwargs={'require_coverage':True})
+            self.assertEqual(bad['status'],mutation)
+            self.assertFalse(bad['coverage_complete']);self.assertNotIn('unreachable',bad)
+
     def test_both_completion_orders(self):
         self.build();args={'available':True,'responses':[True]};h=ConcurrentGroup(self.manifest)
         a=['stock:CHECK','stock:RESERVED'];b=['payment:ATTEMPT','payment:PAID']

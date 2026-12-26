@@ -168,6 +168,72 @@ class ConcurrentTests(unittest.TestCase):
         self.assertEqual(r['status'],'violation')
         self.assertEqual(replay(start,successors,r['trace']),r['state'])
 
+    def test_optional_reachability_witnesses_strict_coverage(self):
+        h=ConcurrentGroup(self.manifest)
+        default=self.cli('check')
+        self.assertNotIn('witnesses',default)
+        report=self.cli('check','--coverage')
+        self.assertTrue(report['coverage_complete'])
+        self.assertEqual(report['unreachable'],{name:[] for name in h.machines})
+        self.assertEqual(sum(len(modes) for modes in report['witnesses'].values()),11)
+        evidence=self.folder/'coverage-witness.json'
+        for name,machine in h.machines.items():
+            self.assertEqual(set(report['witnesses'][name]),machine.states)
+            for mode,witness in report['witnesses'][name].items():
+                evidence.write_text(json.dumps(witness))
+                reached=self.cli('replay',evidence)
+                self.assertEqual(reached['state']['control'][name],mode)
+        self.assertEqual(self.cli('check','--require-coverage'),report)
+        self.json_change(self.manifest,lambda m:m['domains'].update(available=[False]))
+        restricted=self.cli('check','--coverage')
+        self.assertEqual(restricted['status'],'safe')
+        self.assertTrue(restricted['coverage_complete'])
+        self.assertEqual(restricted['unreachable'],{'order':['SHIP','SHIPPED'],'stock':['RESERVED'],'payment':[]})
+        strict=self.cli('check','--require-coverage',code=1)
+        self.assertEqual(strict,{**restricted,'status':'unreachable'})
+
+    def test_incomplete_or_failure_only_unobserved(self):
+        for flag in ('--max-configs','--max-runs'):
+            partial=self.cli('check','--require-coverage',flag,1,code=3)
+            self.assertFalse(partial['coverage_complete'])
+            self.assertNotIn('unreachable',partial)
+            self.assertTrue(any(partial['unobserved'].values()))
+        self.scheme('order',lambda s:s.replace('Переход: WAIT','Переход: SHIP'))
+        failure=self.cli('check','--require-coverage',code=1)
+        self.assertEqual(failure['status'],'violation')
+        self.assertFalse(failure['coverage_complete'])
+        self.assertNotIn('unreachable',failure)
+        # The failing state is still reachable: witness ends in violation.
+        witness=failure['witnesses']['order']['SHIPPED']
+        reached=ConcurrentGroup(self.manifest).replay(witness['input'],witness['trace'])
+        self.assertIsNotNone(reached['violation'])
+        for mutation in ('deadlock','cycle'):
+            for ext in ('dsl','drakon','model.json'):
+                shutil.copy2(EXAMPLE/('order.'+ext),self.folder/('order.'+ext))
+            shutil.copy2(EXAMPLE/'group.json',self.manifest)
+            if mutation=='deadlock':
+                self.model('order',lambda m:m['rules']['Оба результата получены?'].update(test=False))
+            else:self.json_change(self.manifest,lambda m:m.update(waitModes={}))
+            incomplete=self.cli('check','--require-coverage',code=1)
+            self.assertEqual(incomplete['status'],mutation)
+            self.assertFalse(incomplete['coverage_complete'])
+            self.assertNotIn('unreachable',incomplete)
+
+    def test_observer_detached_shortest_and_terminal_traces(self):
+        observed={}
+        def states(s):
+            for n in {0:[1,2],1:[3],2:[4],4:[3]}.get(s['n'],[]):
+                yield str(n),{'n':n,'nested':{'value':n}}
+        def observer(state,trace):
+            observed[state['n']]=list(trace)
+            state['n']=-1;state['nested']['value']=-1;trace.append('bad')
+        result=explore({'n':0,'nested':{'value':0}},states,lambda s:s['n']==3,
+                       lambda s:s['n']==s['nested']['value'],observe=observer,collect_terminal_traces=True)
+        self.assertEqual(result['status'],'safe')
+        self.assertEqual(observed,{0:[],1:['1'],2:['2'],3:['1','3'],4:['2','4']})
+        self.assertEqual(result['outcomes'],[{'n':3,'nested':{'value':3}}])
+        self.assertEqual(result['terminal_traces'],[['1','3']])
+
     def test_native_drift_rejected(self):
         p=self.folder/'order.drakon';doc=json.loads(p.read_text())
         q=next(n for n in doc['items'].values() if n['type']=='question');q['flag1']=1-q['flag1']
