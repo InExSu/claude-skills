@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Утренняя обработка заказов · ДРАКОН</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      color: #122e4a;
+      background: #eef3f7;
+    }
+    header,
+    main {
+      display: flex;
+    }
+    header {
+      padding: 0 24px;
+      height: 62px;
+      background: #132e49;
+      color: #fff;
+      align-items: center;
+      gap: 18px;
+    }
+    header b,
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    header b {
+      color: #89e6cc;
+    }
+    header strong {
+      font-size: 18px;
+    }
+    header small {
+      margin-left: auto;
+      color: #cbdeeb;
+    }
+    main {
+      height: calc(100dvh - 62px);
+      gap: 14px;
+      padding: 14px;
+      align-items: stretch;
+    }
+    aside,
+    article {
+      border: 1px solid #d5e0ea;
+      border-radius: 14px;
+      overflow: auto;
+      background: white;
+    }
+    aside {
+      width: clamp(335px, 31vw, 415px);
+      padding: 21px;
+    }
+    article {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: #fafcfe;
+    }
+    button,
+    select {
+      color: #183452;
+      font: inherit;
+      border: 1px solid #c4d4e0;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      padding: 8px 12px;
+    }
+    select {
+      width: 100%;
+      padding: 10px;
+      font-weight: 600;
+    }
+    button:enabled:hover {
+      border-color: #08795f;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .next {
+      background: #086654;
+      color: white;
+      border-color: #086654;
+      flex: 1;
+      font-weight: 600;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #3985dd;
+    }
+    .eyebrow {
+      color: #526d85;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .meta,
+    .row,
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .meta {
+      margin-top: 21px;
+      color: #506881;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .row {
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    input {
+      width: 100%;
+      accent-color: #086654;
+      margin: 12px 0;
+      cursor: pointer;
+    }
+    h1 {
+      font-size: 23px;
+      line-height: 1.22;
+      margin: 7px 0 9px;
+      letter-spacing: -0.02em;
+    }
+    #status {
+      font-size: 17px;
+      color: #04654e;
+      font-weight: 650;
+      min-height: 27px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #dae5ee;
+      margin: 21px 0;
+    }
+    #quote {
+      margin: 0 0 17px;
+      border-left: 3px solid #77abdc;
+      padding-left: 13px;
+      line-height: 1.53;
+    }
+    #dsl {
+      background: #edf4fb;
+      font:
+        14px/1.5 ui-monospace,
+        monospace;
+      padding: 11px;
+      border-radius: 6px;
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    details {
+      margin-top: 20px;
+    }
+    summary {
+      cursor: pointer;
+      color: #20577e;
+      font-weight: 600;
+    }
+    #source {
+      white-space: pre-line;
+    }
+    .bar {
+      padding: 10px 15px;
+      border-bottom: 1px solid #d5e0ea;
+      background: white;
+    }
+    .bar div {
+      display: flex;
+      gap: 5px;
+    }
+    .bar button {
+      padding: 5px 10px;
+      font-size: 14px;
+    }
+    .bar span {
+      font-size: 13px;
+      color: #485f75;
+    }
+    #view {
+      overflow: auto;
+      flex: 1;
+      min-height: 0;
+    }
+    #diagram {
+      position: relative;
+      margin: auto;
+    }
+    img {
+      width: 100%;
+      display: block;
+    }
+    #active {
+      position: absolute;
+      pointer-events: none;
+      border: 3px solid #8a36ca;
+      border-radius: 9px;
+      box-shadow: 0 0 0 4px #8a36ca22;
+    }
+    small {
+      color: #526b83;
+      display: block;
+      margin-top: 15px;
+    }
+    header small {
+      margin-top: 0;
+    }
+    @media (max-width: 780px) {
+      header {
+        height: 44px;
+        padding: 0 12px;
+        gap: 12px;
+      }
+      header strong {
+        font-size: 14px;
+      }
+      header small {
+        display: none;
+      }
+      main {
+        display: grid;
+        grid-template-rows: minmax(210px, 42%) 1fr;
+        height: calc(100dvh - 44px);
+        gap: 6px;
+        padding: 6px;
+      }
+      aside {
+        width: 100%;
+        padding: 12px;
+      }
+      .meta {
+        margin-top: 10px;
+      }
+      h1 {
+        font-size: 19px;
+      }
+      .row {
+        margin-top: 0;
+      }
+      .bar {
+        padding: 6px 10px;
+      }
+      .bar span {
+        font-size: 12px;
+      }
+      select {
+        padding: 7px;
+      }
+      input {
+        margin: 7px 0;
+      }
+      #status {
+        font-size: 15px;
+      }
+      aside > .eyebrow:first-child {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <b>ДРАКОН</b><strong>Утренняя обработка заказов</strong
+    ><small>Пошаговый разбор · 10 сценариев</small>
+  </header>
+  <main>
+    <aside>
+      <label for="scenario" class="eyebrow">Сценарий</label
+      ><select id="scenario" aria-label="Сценарий"></select>
+      <div class="meta"><span id="num"></span><span id="type"></span></div>
+      <section aria-live="polite">
+        <h1 id="name"></h1>
+        <div id="status"></div>
+      </section>
+      <input type="range" min="0" id="position" aria-label="Шаг" />
+      <div class="row">
+        <button id="home" title="К началу">Сначала</button><button id="prev">Назад</button
+        ><button id="next" class="next">Далее →</button>
+      </div>
+      <hr />
+      <span class="eyebrow">Фрагмент задания</span>
+      <div id="quote"></div>
+      <span class="eyebrow">Запись на DSL</span><code id="dsl"></code>
+      <details>
+        <summary>Читать весь исходный текст</summary>
+        <p id="source"></p>
+      </details>
+      <small
+        >Переходите между шагами стрелками ← и →. Фиолетовая рамка отмечает текущую иконку. Показаны
+        записи тестовых прогонов с имитацией ответов склада.</small
+      >
+    </aside>
+    <article>
+      <div class="bar">
+        <span>Схема DrakonHub</span>
+        <div>
+          <button id="minus" aria-label="Уменьшить">−</button><button id="fit">По ширине</button
+          ><button id="plus" aria-label="Увеличить">+</button>
+        </div>
+      </div>
+      <div id="view">
+        <div id="diagram">
+          <img
+            src="data:image/svg+xml;base64,@@SVG@@"
+            alt="Схема проверки оплаты, остатков и резервирования заказа"
+          />
+          <div id="active"></div>
+        </div>
+      </div>
+    </article>
+  </main>
+  <script>
+    const {
+      runs,
+      geometry: { coords, box },
+      source,
+      dsl,
+    } = WALKTHROUGH_DATA;
+    const $ = (id) => document.getElementById(id),
+      nodes = Object.fromEntries(coords.map((o) => [o.id, o]));
+    const labels = {
+      simpleinput: "Ввод",
+      simpleoutput: "Вывод",
+      action: "Действие",
+      question: "Вопрос",
+      loopbegin: "Начало цикла",
+      loopend: "Конец цикла",
+      end: "Конец",
+    };
+    const closeNames = {
+      4: "Следующий заказ",
+      11: "Следующая позиция",
+      18: "Проверить повтор запроса",
+    };
+    const paragraphs = source.trim().split("\n\n");
+    const fragments = {
+      26: 0,
+      5: 0,
+      25: 0,
+      24: 0,
+      12: 1,
+      23: 1,
+      22: 1,
+      19: 1,
+      20: 1,
+      21: 1,
+      18: 1,
+      17: 2,
+      15: 2,
+      13: 2,
+      14: 2,
+      16: 2,
+      11: 2,
+      10: 3,
+      7: 3,
+      9: 3,
+      8: 3,
+      6: 4,
+      4: 4,
+      3: 4,
+      1: 4,
+    };
+    let index = 0,
+      zoom = 1,
+      trace = [];
+    const view = $("view"),
+      map = $("diagram"),
+      focusBox = $("active"),
+      select = $("scenario"),
+      pos = $("position");
+    runs.forEach((c, i) => select.add(new Option(i + 1 + " · " + c.case, i)));
+    $("source").textContent = source.trim();
+    function center() {
+      const n = nodes[trace[index].id];
+      const scale = map.clientWidth / box.width;
+      let x = (n.x - box.left) * scale,
+        y = (n.y - box.top) * scale,
+        w = n.w * scale + 6,
+        h = n.h * scale + 5;
+      Object.assign(focusBox.style, {
+        left: x - w + "px",
+        top: y - h + "px",
+        width: 2 * w + "px",
+        height: 2 * h + "px",
+      });
+      if (x - w < view.scrollLeft || x + w > view.scrollLeft + view.clientWidth)
+        view.scrollLeft = x - view.clientWidth / 2;
+      if (y - h < view.scrollTop + 10 || y + h > view.scrollTop + view.clientHeight - 10)
+        view.scrollTop = y - view.clientHeight * 0.42;
+    }
+    function layout() {
+      map.style.width = Math.floor(Math.max(1, view.clientWidth - 3) * zoom) + "px";
+      center();
+    }
+    function go(i) {
+      index = Math.max(0, Math.min(i, trace.length - 1));
+      const { id, note } = trace[index],
+        n = nodes[id];
+      $("num").textContent = "Шаг " + (index + 1) + " из " + trace.length;
+      $("type").textContent = labels[n.type];
+      $("name").textContent = n.content || closeNames[id];
+      $("status").textContent =
+        note ||
+        {
+          1: "Обработка завершена",
+          3: "Один отчёт за всё утро",
+          24: "Запросов на склад нет",
+          14: "Ответ получен, повтор не нужен",
+          16: "Все три попытки исчерпаны",
+        }[id] ||
+        "";
+      $("quote").textContent = paragraphs[fragments[id]];
+      $("dsl").textContent =
+        n.type === "loopend"
+          ? "Конец блока по отступу"
+          : n.type === "end"
+            ? "Конец схемы добавляет сборщик"
+            : dsl
+                .split("\n")
+                .find((l) => l.trim().endsWith(n.content))
+                .trim();
+      $("prev").disabled = $("home").disabled = index === 0;
+      $("next").disabled = index === trace.length - 1;
+      pos.value = index;
+      center();
+    }
+    function start() {
+      trace = runs[Number(select.value)].trace;
+      pos.max = trace.length - 1;
+      view.scrollTop = view.scrollLeft = 0;
+      go(0);
+    }
+    select.onchange = start;
+    pos.oninput = () => go(+pos.value);
+    $("prev").onclick = () => go(index - 1);
+    $("next").onclick = () => go(index + 1);
+    $("home").onclick = start;
+    $("plus").onclick = () => {
+      zoom = Math.min(4, zoom * 1.24);
+      layout();
+    };
+    $("minus").onclick = () => {
+      zoom = Math.max(1, zoom / 1.24);
+      layout();
+    };
+    $("fit").onclick = () => {
+      zoom = 1;
+      layout();
+    };
+    window.onresize = layout;
+    window.onkeydown = (e) => {
+      if (["SELECT", "INPUT"].includes(e.target.tagName)) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        go(index + (e.key === "ArrowRight" ? 1 : -1));
+      }
+    };
+    select.value = 5;
+    start();
+    zoom = Math.min(3, Math.max(1, 870 / view.clientWidth));
+    layout();
+    $("diagram").querySelector("img").onload = layout;
+    new ResizeObserver(layout).observe(view);
+  </script>
+</html>
