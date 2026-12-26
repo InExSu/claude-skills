@@ -1,0 +1,171 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Утренняя обработка заказов"
+        },
+        "3": {
+            "type": "simpleoutput",
+            "style": "",
+            "content": "Отправить сводный отчёт",
+            "one": "1"
+        },
+        "4": {
+            "type": "loopend",
+            "style": "",
+            "one": "3"
+        },
+        "5": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Для каждого заказа",
+            "one": "25"
+        },
+        "6": {
+            "type": "action",
+            "style": "",
+            "content": "Записать итог заказа",
+            "one": "4"
+        },
+        "7": {
+            "type": "action",
+            "style": "",
+            "content": "Передать заказ на сборку",
+            "one": "6"
+        },
+        "8": {
+            "type": "action",
+            "style": "",
+            "content": "Отложить заказ",
+            "one": "6"
+        },
+        "9": {
+            "type": "action",
+            "style": "",
+            "content": "Снять резервы заказа",
+            "one": "8"
+        },
+        "10": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Всё зарезервировано?",
+            "one": "7",
+            "two": "9"
+        },
+        "11": {
+            "type": "loopend",
+            "style": "",
+            "one": "10"
+        },
+        "12": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Для каждой позиции",
+            "one": "23"
+        },
+        "13": {
+            "type": "action",
+            "style": "",
+            "content": "Зарезервировать нужное количество",
+            "one": "11"
+        },
+        "14": {
+            "type": "action",
+            "style": "",
+            "content": "Отметить нехватку",
+            "one": "11"
+        },
+        "15": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Товара хватает?",
+            "one": "13",
+            "two": "14"
+        },
+        "16": {
+            "type": "action",
+            "style": "",
+            "content": "Передать позицию на ручную проверку",
+            "one": "11"
+        },
+        "17": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Ответ получен?",
+            "one": "15",
+            "two": "16"
+        },
+        "18": {
+            "type": "loopend",
+            "style": "",
+            "one": "17"
+        },
+        "19": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Пока нет ответа и попыток меньше 3",
+            "one": "21"
+        },
+        "20": {
+            "type": "action",
+            "style": "",
+            "content": "Учесть попытку",
+            "one": "18"
+        },
+        "21": {
+            "type": "action",
+            "style": "",
+            "content": "Запросить остаток",
+            "one": "20"
+        },
+        "22": {
+            "type": "action",
+            "style": "",
+            "content": "Обнулить счётчик попыток",
+            "one": "19"
+        },
+        "23": {
+            "type": "action",
+            "style": "",
+            "content": "Сбросить ответ",
+            "one": "22"
+        },
+        "24": {
+            "type": "action",
+            "style": "",
+            "content": "Напомнить об оплате",
+            "one": "6"
+        },
+        "25": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Заказ оплачен?",
+            "one": "12",
+            "two": "24"
+        },
+        "26": {
+            "type": "simpleinput",
+            "style": "",
+            "content": "Получить список заказов",
+            "one": "5"
+        },
+        "27": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "26"
+        }
+    },
+    "style": "",
+    "name": "Утренняя обработка заказов"
+}
