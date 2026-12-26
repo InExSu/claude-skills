@@ -162,8 +162,17 @@ interleavings, инварианты и post. Явное ожидание бло�
 
 ```bash
 python3 scripts/drakon_concurrent.py validate examples/concurrent-order/group.json
-python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json
+python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json --require-coverage
 ```
+
+Проверяй достижимость каждого локального mode по конечным входным доменам.
+`witnesses[actor][mode]` содержит вход и короткий воспроизводимый trace
+(первый найденный вход, BFS внутри него). Передай такой объект в `replay`.
+`unreachable` публикуется только при `coverage_complete: true`;
+при ошибке или лимите `unobserved` означает лишь ещё не наблюдавшиеся режимы.
+`--require-coverage` возвращает код 1 и `unreachable`, если полное безопасное
+исследование выявило недостижимый режим. Не расширяй домены искусственно
+для прохождения покрытия: сопоставь их с требованиями.
 
 Границы v1: одна конечная синхронно-пошаговая группа, 2..8 работников,
 без вложенных вызовов внутри группы, асинхронной очереди и реального
