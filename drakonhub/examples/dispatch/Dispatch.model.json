@@ -1,0 +1,51 @@
+{
+  "domains": {
+    "order": [
+      {"paid":true, "address":true,  "stock":[2],      "expected":"ship"},
+      {"paid":true, "address":true,  "stock":[null,3], "expected":"ship"},
+      {"paid":true, "address":true,  "stock":[0,5],    "expected":"hold"},
+      {"paid":false,"address":true,  "stock":[4],      "expected":"hold"},
+      {"paid":true, "address":false, "stock":[4],      "expected":"hold"},
+      {"paid":true, "address":true,  "stock":[],       "expected":"hold"}
+    ]
+  },
+  "initial": {
+    "payment":null, "address":null, "docs":null,
+    "attempt":0, "reply":null, "enough":null, "decision":null
+  },
+  "rules": {
+    "Проверить оплату": {"set":{"payment":["at","$order","paid"]}, "emit":"pay"},
+    "Проверить адрес": {"set":{"address":["at","$order","address"]}, "emit":"address"},
+    "Подвести итог проверки документов": {
+      "set":{"docs":["and","$payment","$address"]}, "emit":"docs"
+    },
+    "Пока нет ответа и попыток меньше 2": {
+      "test":["and",["eq","$reply",null],["lt","$attempt",["number","$label"]]]
+    },
+    "Запросить остаток": {
+      "set":{"attempt":["add","$attempt",1],"reply":["at",["at","$order","stock"],"$attempt",null]},
+      "emit":"ask"
+    },
+    "Ответ получен?": {"test":["ne","$reply",null]},
+    "Сверить количество": {"set":{"enough":["ge","$reply",2]}, "emit":"stock"},
+    "Передать на ручную проверку": {"set":{"enough":false}, "emit":"review"},
+    "Можно отправить?": {"test":["and","$docs","$enough"]},
+    "Передать в доставку": {"set":{"decision":"ship"}, "emit":"ship"},
+    "Отложить отправку": {"set":{"decision":"hold"}, "emit":"hold"},
+    "Записать итог": {"emit":"log"}
+  },
+  "invariants": {
+    "Документы готовы после двух проверок": ["or",["ne","$event","docs"],
+      ["and",["ne","$payment",null],["ne","$address",null]]],
+    "Решение после обеих линий": ["or",["ne","$label","Можно отправить?"],
+      ["and",["ne","$docs",null],["ne","$enough",null]]]
+  },
+  "post": {
+    "Верное решение": ["eq","$decision",["at","$order","expected"]],
+    "Один итог": ["eq",["count","$events","log"],1],
+    "Вторая попытка только при молчании": ["eq","$attempt",
+      ["if",["eq",["at",["at","$order","stock"],0,null],null],2,1]],
+    "Ручная проверка при отсутствии ответа": ["eq",["count","$events","review"],
+      ["if",["eq","$reply",null],1,0]]
+  }
+}

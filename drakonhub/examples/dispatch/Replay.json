@@ -1,0 +1,19 @@
+{
+  "input": {
+    "order": {
+      "paid": true,
+      "address": true,
+      "stock": [
+        2
+      ],
+      "expected": "ship"
+    }
+  },
+  "schedule": [
+    "0.1",
+    "0.1.1",
+    "0.1.2",
+    "0.1",
+    "0.1"
+  ]
+}

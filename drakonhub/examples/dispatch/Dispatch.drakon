@@ -1,0 +1,137 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Допуск заказа к отправке"
+        },
+        "3": {
+            "type": "action",
+            "style": "",
+            "content": "Записать итог",
+            "one": "1"
+        },
+        "4": {
+            "type": "action",
+            "style": "",
+            "content": "Передать в доставку",
+            "one": "3"
+        },
+        "5": {
+            "type": "action",
+            "style": "",
+            "content": "Отложить отправку",
+            "one": "3"
+        },
+        "6": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Можно отправить?",
+            "one": "4",
+            "two": "5"
+        },
+        "7": {
+            "type": "parend",
+            "style": "",
+            "one": "6"
+        },
+        "8": {
+            "type": "action",
+            "style": "",
+            "content": "Подвести итог проверки документов",
+            "one": "7"
+        },
+        "9": {
+            "type": "parend",
+            "style": "",
+            "one": "8"
+        },
+        "10": {
+            "type": "action",
+            "style": "",
+            "content": "Проверить оплату",
+            "one": "9"
+        },
+        "11": {
+            "type": "action",
+            "style": "",
+            "content": "Проверить адрес",
+            "one": "9"
+        },
+        "12": {
+            "type": "parbegin",
+            "style": "",
+            "one": "11"
+        },
+        "13": {
+            "type": "parbegin",
+            "style": "",
+            "one": "10",
+            "content": "Проверить документы",
+            "two": "12"
+        },
+        "14": {
+            "type": "action",
+            "style": "",
+            "content": "Сверить количество",
+            "one": "7"
+        },
+        "15": {
+            "type": "action",
+            "style": "",
+            "content": "Передать на ручную проверку",
+            "one": "7"
+        },
+        "16": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Ответ получен?",
+            "one": "14",
+            "two": "15"
+        },
+        "17": {
+            "type": "loopend",
+            "style": "",
+            "one": "16"
+        },
+        "18": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Пока нет ответа и попыток меньше 2",
+            "one": "19"
+        },
+        "19": {
+            "type": "action",
+            "style": "",
+            "content": "Запросить остаток",
+            "one": "17"
+        },
+        "20": {
+            "type": "parbegin",
+            "style": "",
+            "one": "18"
+        },
+        "21": {
+            "type": "parbegin",
+            "style": "",
+            "one": "13",
+            "content": "Проверить заказ",
+            "two": "20"
+        },
+        "22": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "21"
+        }
+    },
+    "style": "",
+    "name": "Допуск заказа к отправке"
+}
