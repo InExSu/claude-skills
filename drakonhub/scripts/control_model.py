@@ -40,7 +40,7 @@ def cycle_trace(edges, paths):
     return None
 
 
-def explore(initial, successors, terminal, invariant, limit=10000, *, collect_terminal_traces=False):
+def explore(initial, successors, terminal, invariant, limit=10000, *, collect_terminal_traces=False, observe=None):
     """successors yields (transition ID, new configuration); callbacks must be pure.
 
     safe means all reachable states passed invariant and every maximal path
@@ -48,6 +48,8 @@ def explore(initial, successors, terminal, invariant, limit=10000, *, collect_te
     separately even if an exit is also possible (no fairness assumption).
     collect_terminal_traces adds one shortest replay witness per terminal
     configuration; the default report remains unchanged.
+    Optional observe receives a detached dequeued state and shortest trace;
+    it cannot affect the stored configuration or path.
     """
     if type(limit) is not int or limit < 1:
         raise ValueError('limit must be positive')
@@ -65,6 +67,8 @@ def explore(initial, successors, terminal, invariant, limit=10000, *, collect_te
         fingerprint = queue.popleft()
         state, trace = states[fingerprint], paths[fingerprint]
         edges[fingerprint] = []
+        if observe is not None:
+            observe(deepcopy(state), list(trace))
         if not invariant(deepcopy(state)):
             return dict(status='violation', trace=trace, state=state, visited=len(states), transitions=edge_count)
         if terminal(deepcopy(state)):

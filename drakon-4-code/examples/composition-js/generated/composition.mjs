@@ -1,6 +1,6 @@
 // Generated native DRAKON composition v1. Do not edit.
 
-// Parent/child/runtime SHA-256: 0617e249e769d3337b52c31959926f7d99c3bf667c3e878191f964c1ddfcb09f
+// Parent/child/runtime SHA-256: 59e389be25c144e2c8ef201dec0500d6f2ae13b61e73c716292e87323f092f74
 
 // Opt-in v1 composition. Child graph handlers and typed expression helpers
 // are the actual generated concurrent group, not a second interpreter.

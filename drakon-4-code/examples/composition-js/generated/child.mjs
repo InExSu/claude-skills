@@ -1,6 +1,6 @@
 // Generated from validated concurrent native DRAKON group. Do not edit.
 
-// Graph/model/runtime SHA-256: 3c3282d7b437e70b3aea85ff99d13279365dbac449c3a3696329c8d727d52173
+// Graph/model/runtime SHA-256: fdd97814a08c6f12dd5d4b2758c179b9f8ece1c2dcd2c93ac7e16bce5368436a
 
 // Fixed offline runtime for generated synchronous hierarchical machines.
 const copy = x => structuredClone(x);
@@ -181,13 +181,14 @@ function cycleTrace(edges,paths){
     }
     return null;
 }
-function groupExplore(args,limit){
+function groupExplore(args,limit,observe=null){
     const start=initial(args),fingerprint=canonical(start);
     const states=new Map([[fingerprint,start]]),paths=new Map([[fingerprint,[]]]),edges=new Map();
     const queue=[fingerprint],outcomes=[];let cursor=0,truncated=false,edgeCount=0;
     while(cursor<queue.length){
         const id=queue[cursor++],state=states.get(id),trace=paths.get(id);
         edges.set(id,[]);
+        if(observe)observe(copy(state),[...trace]);
         if(groupFailure(state,args))return {status:'violation',trace,state,visited:states.size,transitions:edgeCount};
         if(groupTerminal(state)){outcomes.push(state);continue;}
         const options=[...groupSuccessors(state,args)];
@@ -222,16 +223,31 @@ function* inputs(keys=Object.keys(spec.domains),i=0,row={}){
     const k=keys[i];
     for(const x of domain(spec.domains[k]))yield* inputs(keys,i+1,{...row,[k]:x});
 }
-export function check(maxRuns=1000,maxConfigs=10000){
+export function check(maxRuns=1000,maxConfigs=10000,{coverage=false,requireCoverage=false}={}){
     requireGroup(Number.isSafeInteger(maxRuns)&&maxRuns>=1,'max-runs must be positive');
     requireGroup(Number.isSafeInteger(maxConfigs)&&maxConfigs>=1,'max-configs must be positive');
     let runs=0,configs=0,transitions=0;const outcomes={},examples={};
+    const collect=coverage||requireCoverage;
+    const witnesses=collect?Object.fromEntries(Object.keys(spec.machines).map(n=>[n,{}])):null;
+    function coverageFields(complete){
+        if(!collect)return {};
+        const unobserved=Object.fromEntries(Object.entries(spec.machines).map(([name,m])=>
+            [name,m.states.filter(mode=>!Object.hasOwn(witnesses[name],mode))]));
+        const fields={coverage_complete:complete,witnesses,unobserved};
+        if(complete)fields.unreachable=copy(unobserved);
+        return fields;
+    }
     for(const args of inputs()){
-        if(runs>=maxRuns)return {status:'incomplete',limit:'max-runs',runs,configs,transitions,outcomes};
-        runs++;const report=groupExplore(args,maxConfigs);
+        if(runs>=maxRuns)return {status:'incomplete',limit:'max-runs',runs,configs,transitions,outcomes,...coverageFields(false)};
+        runs++;
+        const observe=collect?(state,trace)=>{
+            for(const [name,mode] of Object.entries(state.control))
+                if(!Object.hasOwn(witnesses[name],mode))own(witnesses[name],mode,{input:copy(args),trace:[...trace]});
+        }:null;
+        const report=groupExplore(args,maxConfigs,observe);
         configs+=report.visited;transitions+=report.transitions;
         if(report.status!=='safe'){
-            const result={status:report.status,runs,configs,transitions,input:args,report};
+            const result={status:report.status,runs,configs,transitions,input:args,report,...coverageFields(false)};
             if(Object.hasOwn(report,'trace'))result.counterexample=replay(args,report.trace);
             return result;
         }
@@ -241,7 +257,9 @@ export function check(maxRuns=1000,maxConfigs=10000){
             if(!Object.hasOwn(examples,outcome))own(examples,outcome,end);
         }
     }
-    return {status:'safe',runs,configs,transitions,outcomes,examples};
+    const reach=coverageFields(true);
+    const status=requireCoverage&&Object.values(reach.unreachable).some(modes=>modes.length)?'unreachable':'safe';
+    return {status,runs,configs,transitions,outcomes,examples,...reach};
 }
 export function validate(){return {status:'ok',coordinator:spec.root,machines:Object.fromEntries(
     Object.entries(spec.machines).map(([name,m])=>[name,m.states]))};}

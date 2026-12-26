@@ -196,19 +196,30 @@ class ConcurrentGroup:
             state=target
         return dict(input=args,trace=trace,steps=detail,state=state,violation=self.property_failure(state,args))
 
-    def check(self,max_runs=1000,max_configs=10000):
+    def check(self,max_runs=1000,max_configs=10000,*,coverage=False,require_coverage=False):
         require(type(max_runs) is int and max_runs>=1,'max-runs must be positive')
         require(type(max_configs) is int and max_configs>=1,'max-configs must be positive')
         runs=configs=transitions=0;outcomes={};examples={}
+        collect=coverage or require_coverage
+        witnesses={name:{} for name in self.machines} if collect else None
+        def coverage_fields(complete):
+            if not collect:return {}
+            unobserved={name:sorted(m.states-set(witnesses[name])) for name,m in self.machines.items()}
+            fields=dict(coverage_complete=complete,witnesses=witnesses,unobserved=unobserved)
+            if complete:fields['unreachable']=deepcopy(unobserved)
+            return fields
         for args in a_inputs_get(self.domains):
             if runs>=max_runs:
-                return dict(status='incomplete',limit='max-runs',runs=runs,configs=configs,transitions=transitions,outcomes=outcomes)
+                return dict(status='incomplete',limit='max-runs',runs=runs,configs=configs,transitions=transitions,outcomes=outcomes,**coverage_fields(False))
             runs+=1
+            def observe(state,trace):
+                for name,mode in state['control'].items():
+                    witnesses[name].setdefault(mode,dict(input=deepcopy(args),trace=list(trace)))
             report=explore(self.initial(args),lambda s:self.successors(s,args),self.terminal,
-                           lambda s:self.property_failure(s,args) is None,max_configs)
+                           lambda s:self.property_failure(s,args) is None,max_configs,observe=observe if collect else None)
             configs+=report['visited'];transitions+=report['transitions']
             if report['status']!='safe':
-                result=dict(status=report['status'],runs=runs,configs=configs,transitions=transitions,input=args,report=report)
+                result=dict(status=report['status'],runs=runs,configs=configs,transitions=transitions,input=args,report=report,**coverage_fields(False))
                 if 'trace' in report:
                     result['counterexample']=self.replay(args,report['trace'])
                 return result
@@ -216,7 +227,9 @@ class ConcurrentGroup:
                 outcome=end['results'][self.root]['outcome']
                 outcomes[outcome]=outcomes.get(outcome,0)+1
                 examples.setdefault(outcome,end)
-        return dict(status='safe',runs=runs,configs=configs,transitions=transitions,outcomes=outcomes,examples=examples)
+        reach=coverage_fields(True)
+        status='unreachable' if require_coverage and any(reach['unreachable'].values()) else 'safe'
+        return dict(status=status,runs=runs,configs=configs,transitions=transitions,outcomes=outcomes,examples=examples,**reach)
 
 
 def main():
@@ -226,6 +239,8 @@ def main():
         a=sub.add_parser(command);a.add_argument('manifest')
         if command=='check':
             a.add_argument('--max-runs',type=int,default=1000);a.add_argument('--max-configs',type=int,default=10000)
+            a.add_argument('--coverage',action='store_true',help='include reachable mode witnesses')
+            a.add_argument('--require-coverage',action='store_true',help='fail on proven unreachable modes after complete safe exploration')
         if command=='replay':a.add_argument('counterexample')
     args=p.parse_args()
     try:
@@ -233,7 +248,7 @@ def main():
         if args.command=='validate':
             result=dict(status='ok',coordinator=h.root,machines={n:sorted(m.states) for n,m in h.machines.items()})
         elif args.command=='check':
-            result=h.check(args.max_runs,args.max_configs)
+            result=h.check(args.max_runs,args.max_configs,coverage=args.coverage,require_coverage=args.require_coverage)
         else:
             evidence=o_json_load(args.counterexample)
             evidence=evidence.get('counterexample',evidence)
@@ -241,7 +256,7 @@ def main():
     except (ValueError,OSError,KeyError,TypeError,IndexError,RecursionError) as err:
         result=dict(status='error',message=str(err))
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    return {'ok':0,'safe':0,'violation':1,'deadlock':1,'cycle':1,'error':2,'incomplete':3}[result['status']]
+    return {'ok':0,'safe':0,'violation':1,'deadlock':1,'cycle':1,'unreachable':1,'error':2,'incomplete':3}[result['status']]
 
 
 if __name__=='__main__':
