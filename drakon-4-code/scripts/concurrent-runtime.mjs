@@ -10,7 +10,7 @@ function refreshShared(s) {
 function environment(s,args,name,snapshot=s.shared) {
     const inputs=Object.fromEntries(Object.entries(read(SPEC.bindings,name)).map(([k,b])=>
         [k,Object.hasOwn(b,'input')?read(args,b.input):read(snapshot,b.shared)]));
-    const results=Object.fromEntries((SPEC.reads[name]||[]).filter(n=>Object.hasOwn(s.results,n)).map(n=>[n,s.results[n]]));
+    const results=Object.fromEntries((Object.hasOwn(SPEC.reads,name)?SPEC.reads[name]:[]).filter(n=>Object.hasOwn(s.results,n)).map(n=>[n,s.results[n]]));
     return {...inputs,...read(s.data,name),mode:read(s.control,name),results,events:s.events};
 }
 function applyData(s,name,changes) {
@@ -45,18 +45,18 @@ export function propertyFailure(s,args) {
     for(const name of SPEC.names){
         const env=environment(s,args,name), check=read(PROPERTIES,name);
         const p=check(env,'invariants');
-        if(p)return {actor:name,group:'invariants',property:p};
+        if(p!==null)return {actor:name,group:'invariants',property:p};
         if(Object.hasOwn(s.results,name)){
             const q=check(env,'post');
-            if(q)return {actor:name,group:'post',property:q};
+            if(q!==null)return {actor:name,group:'post',property:q};
         }
     }
     const e={...s,input:args};
     const p=groupProperty(e,'invariants');
-    if(p)return {actor:SPEC.root,group:'group-invariants',property:p};
+    if(p!==null)return {actor:SPEC.root,group:'group-invariants',property:p};
     if(terminal(s)){
         const q=groupProperty(e,'post');
-        if(q)return {actor:SPEC.root,group:'group-post',property:q};
+        if(q!==null)return {actor:SPEC.root,group:'group-post',property:q};
     }
     return null;
 }
@@ -66,7 +66,7 @@ export function transition(s,args,name) {
     const target=copy(s), mode=read(s.control,name), records=[];
     handler(target,args,s.shared,mode,records);
     refreshShared(target);
-    if((SPEC.waits[name]||[]).includes(mode)&&eq(target,s))return null;
+    if((Object.hasOwn(SPEC.waits,name)?SPEC.waits[name]:[]).includes(mode)&&eq(target,s))return null;
     return [target,records];
 }
 export function successors(s,args) {
