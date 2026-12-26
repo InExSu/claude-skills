@@ -97,7 +97,7 @@ flowchart LR
 |---|---|
 | **[agent-token-budget](agent-token-budget/SKILL.md)** | Token burn in agent sessions: prompt size, context growth, tool output, history compaction, model choice and gateway limits. Turns "why is the credit balance dropping" into a budget with a measured cause. |
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Architecture principles for AI agents drawn from the Russian psychological school — Luria, Vygotsky, Bernstein, Bakhtin: internal speech, sensorimotor loops, sense-making. |
-| **[drakonhub](drakonhub/SKILL.md)** | Turn prose into DRAKON diagrams. Check the graph and expected paths, then test rendering and pseudocode generation with DrakonHub. Also reads .graf mind maps. |
+| **[drakonhub](drakonhub/SKILL.md)** | Turn prose into DRAKON diagrams. Check paths, [explore finite inputs and replay counterexamples](drakonhub/reference/interpreter.md), then test rendering and pseudocode generation with DrakonHub. Also reads .graf mind maps. |
 | **[drakon-silhouette](drakon-silhouette/SKILL.md)** | Fast DRAKON silhouette from code: find the finite control automaton (Shalyto) — control states and transitions — and drop computational states. Compact `.sil` DSL, pure-Python compiler, no headless engine. |
 | **[drakon-4-code](drakon-4-code/SKILL.md)** | Save and reuse the practice of building DRAKON schemes as the source of truth for generating code in any language, with generated artifacts, acceptance tests and mutation checks. |
 | **[browser-background](browser-background/SKILL.md)** | Background browser automation through `orca computer`: never `--restore-window`, use `--no-screenshot` where possible, focus elements by index from `get-app-state` — no window steals focus. |

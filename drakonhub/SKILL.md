@@ -42,7 +42,12 @@ description: >
    отказ не проходит через успешное действие и общий шаг выполняется ровно
    там, где обещан. При ошибке исправь DSL и запусти проверку заново.
    Не подгоняй ожидаемые пути под ошибочный граф.
-6. Отдай `.drakon`, исходный `.dsl` и заданные маршруты. Сообщи существенные
+6. Если результат зависит от данных или числа повторений, выпиши из исходного
+   текста допустимые входы и независимо проверяемые свойства. Для перебора и
+   повтора ошибки используй [интерпретатор](reference/interpreter.md).
+   Покажи границы перебора и пропущенные исходы. При нарушении приложи вход,
+   шаг и нарушенное правило. При достижении лимита укажи, что проверка неполна.
+7. Отдай `.drakon`, исходный `.dsl` и заданные маршруты. Сообщи существенные
    допущения, проверенные исходы и статус проверки движком. Если результат
    зависит от недостающего правила, задай конкретный вопрос до выдачи схемы.
 
@@ -94,6 +99,19 @@ python3 scripts/drakon_build.py templates/order.dsl order.drakon --expect templa
 [Складской пример с тремя вложенными циклами](examples/warehouse/README.md)
 показывает, где сбросить счётчик попыток, как различить нулевой остаток и
 отсутствие ответа и куда вынести итог, который нужен даже при пустом списке.
+
+## Как проверить поведение
+
+```bash
+python3 scripts/drakon_run.py explore templates/choice-and-loop.drakon --loop-bound 2
+python3 scripts/drakon_run.py check templates/silhouette.drakon templates/silhouette.model.json
+```
+
+Первая команда перебирает структурные пути. Вторая проверяет конкретные данные.
+Для своей задачи сохрани правила и свойства отдельно в `*.model.json`. Возьми
+[образец](templates/silhouette.model.json). Проверь, что заведомая ошибка
+в копии схемы даёт контрпример. Для повтора передай `counterexample.input`
+в отдельном файле команде `drakon_run.py run схема.drakon модель.json вход.json`.
 
 ## Как выбрать конструкцию
 
@@ -229,6 +247,7 @@ python3 scripts/drakon_try.py stack  out.drakon   # стек места зави
 | [reference/engine-rules.md](reference/engine-rules.md) | правила построения силуэта, проверенные движком |
 | [reference/code-generator.md](reference/code-generator.md) | ограничения генератора псевдокода (`drakongen.js`) |
 | [reference/sequence-and-state.md](reference/sequence-and-state.md) | вспомогательные форматы `.seq` и `.sm` |
+| `scripts/drakon_run.py`, `scripts/drakon_model.py` | [перебор путей и проверка свойств](reference/interpreter.md) |
 | `scripts/drakon_build.py` | проверенная сборка и отчёт для модели |
 | `scripts/drakon_contract.py` | правила DSL и сверка маршрутов |
 | `scripts/drakon_tool.py` | `check` (валидация) и `read` (псевдокод) |
