@@ -107,6 +107,9 @@ def v_verify(hub, engine=False):
         ("paid-not-boolean", {"orders":[{"paid":1,"need":2,"responses":[3]}]}, None),
         ("invalid-quantity", {"orders":[{"paid":True,"need":0,"responses":[3]}]}, None),
         ("invalid-stock", {"orders":[{"paid":True,"need":2,"responses":[-1]}]}, None),
+        ("fractional-literal", None, '{"orders":[{"paid":true,"need":1.0,"responses":[1]}]}'),
+        ("nested-exponent-literal", None, '{"orders":[{"paid":true,"need":1,"responses":[1e0]}]}'),
+        ("unsafe-literal", None, '{"orders":[{"paid":true,"need":1,"responses":[9007199254740993]}]}'),
     ]
     for name,value,raw in invalid:
         result=o_cli(value, code=2, raw=raw)
@@ -166,6 +169,21 @@ def v_verify(hub, engine=False):
         result=o_cli(by_id["exact-stock"]["input"],cwd=tmp,code=2)
         assert result["status"]=="error" and "boolean" in result["message"]
         print("PASS non-boolean guard rejected at runtime")
+
+        # Computational fixture: equal integer zeros take the same path.
+        # Keep the real original model intact; only the temporary guard changes.
+        reset()
+        zero=copy.deepcopy(model)
+        zero["rules"]["Заказ оплачен?"]["test"]=["eq",["at",["at","$order","responses"],0],0]
+        v_save(model_path,zero)
+        v_compile(hub,graph_path,model_path,out)
+        raw='{"orders":[{"paid":true,"need":1,"responses":[%s]}]}'
+        expected=["ask","hold","order-done","summary"]
+        first=o_cli(cwd=tmp,raw=raw%"0")
+        negative=o_cli(cwd=tmp,raw=raw%"-0")
+        assert first["events"]==negative["events"]==expected
+        assert a_trace(first)==a_trace(negative)
+        print("PASS JSON integer -0 and 0 have identical control trace")
 
         # Verification assertions do not secretly control compiled execution.
         reset()

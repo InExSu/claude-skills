@@ -1,0 +1,7 @@
+{
+  "initialMode": "NEW",
+  "inputs": {"available": "bool"},
+  "data": {},
+  "rules": {"Товар доступен?": {"test": "$available"}, "Создать резерв": {"emit": "reserve"}},
+  "invariants": {"Нет резерва при отсутствии товара": ["or", "$available", ["eq", ["count", "$events", "reserve"], 0]]}
+}

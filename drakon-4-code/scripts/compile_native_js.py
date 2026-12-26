@@ -86,7 +86,7 @@ def s_expr(value, names):
     if op in OPS_BINARY and len(emitted) == 2:
         return f"v_IntOp({s_lit(op)},{','.join(emitted)})"
     if op in ("eq", "ne") and len(emitted) == 2:
-        return ("!" if op == "ne" else "") + f"isDeepStrictEqual({','.join(emitted)})"
+        return ("!" if op == "ne" else "") + f"v_Equal({','.join(emitted)})"
     if op in ("and", "or") and emitted:
         join = " && " if op == "and" else " || "
         return "(" + join.join(f"v_Bool({a})" for a in emitted) + ")"
@@ -106,8 +106,18 @@ def s_expr(value, names):
 # Only this fixed runtime template is emitted. Rules are compiled as static
 # calls/literals; no rule may supply JS statements, dynamic property writes,
 # new imports, event callbacks, or its own control-flow transition.
-RUNTIME = """import { isDeepStrictEqual } from 'node:util';
-
+RUNTIME = """
+// JSON equality: preserve types, ignore object key order, treat -0 as 0
+// like Python JSON integers. Do not apply JS loose equality.
+function v_Equal(a,b) {
+    if(a===b) return true;
+    if(Array.isArray(a)&&Array.isArray(b))
+        return a.length===b.length&&a.every((v,i)=>v_Equal(v,b[i]));
+    if(b_Object(a)&&b_Object(b))
+        return Object.keys(a).length===Object.keys(b).length&&
+            Object.keys(a).every(k=>Object.hasOwn(b,k)&&v_Equal(a[k],b[k]));
+    return false;
+}
 function v_Bool(value) {
     if (typeof value !== 'boolean') throw Error('Guard must return boolean');
     return value;
@@ -151,7 +161,7 @@ function v_Len(value) {
 }
 function v_Count(array,value) {
     if(!Array.isArray(array)) throw Error('count expects array');
-    return array.filter(item=>isDeepStrictEqual(item,value)).length;
+    return array.filter(item=>v_Equal(item,value)).length;
 }
 function v_JsonCheck(value, depth=0, budget={left:100000}) {
     if(--budget.left<0 || depth>32) throw Error('JSON input exceeds bounded size');
@@ -213,7 +223,7 @@ def s_compile(doc, model, hub_dir=None):
         "    if (!Number.isSafeInteger(i_MaxSteps) || i_MaxSteps<1 || i_MaxSteps>100000)",
         "        throw Error('Step budget must be an integer 1..100000');",
         f"    const a_Inputs={s_lit(sorted(model.get('domains', {})))};",
-        "    if(!b_Object(o_Input) || !isDeepStrictEqual(Object.keys(o_Input).sort(),a_Inputs))",
+        "    if(!b_Object(o_Input) || !v_Equal(Object.keys(o_Input).sort(),a_Inputs))",
         "        throw Error('Input keys must match domains');",
         "    v_JsonCheck(o_Input);",
         f"    const o_Data=Object.assign(Object.create(null),o_Input,{s_lit(model.get('initial', {}))});",

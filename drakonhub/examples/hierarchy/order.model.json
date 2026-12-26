@@ -1,0 +1,14 @@
+{
+  "initialMode": "NEW",
+  "inputs": {"available": "bool", "responses": "list"},
+  "data": {},
+  "calls": {"fulfillment": {"machine": "fulfillment", "args": {"available": "$available", "responses": "$responses"}}},
+  "rules": {
+    "Принять заказ": {"emit": "accepted"},
+    "Подготовка успешна?": {"test": ["eq", ["at", ["at", "$results", "fulfillment"], "outcome"], "ready"]},
+    "Оформить доставку": {"emit": "ship"},
+    "Отправить отказ": {"emit": "reject"}
+  },
+  "invariants": {"Отгрузка только после подтверждения резерва и оплаты": ["or", ["eq", ["count", "$events", "ship"], 0], ["and", ["eq", ["count", "$events", "reserve"], 1], ["eq", ["count", "$events", "paid"], 1]]]},
+  "post": {"Ровно один итог": ["eq", ["add", ["count", "$events", "ship"], ["count", "$events", "reject"]], 1], "При отказе после резерва выполнена компенсация": ["or", ["ne", "$mode", "FAILURE"], ["eq", ["count", "$events", "reserve"], ["count", "$events", "release"]]]}
+}

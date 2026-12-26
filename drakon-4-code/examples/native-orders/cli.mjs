@@ -23,7 +23,16 @@ try {
         throw Error('Usage: node cli.mjs [--max-steps N] < input.json');
     const raw=readFileSync(0,'utf8');
     if(raw.length>1_000_000) throw Error('Input exceeds 1 million characters');
-    const result=run(validateInput(JSON.parse(raw)),args.length?Number(args[1]):500);
+    const input=JSON.parse(raw);
+    // Consume whole JSON strings first, then inspect unquoted number lexemes.
+    // JSON.parse normalizes 1.0 and 1e0 to 1; the Python model distinguishes
+    // these from integer literals, so reject them before runtime validation.
+    const tokens=/"(?:[^"\\]|\\[\s\S])*"|(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/g;
+    for(const [,number] of raw.matchAll(tokens)){
+        if(number!==undefined&&(/[.eE]/.test(number)||!Number.isSafeInteger(Number(number))))
+            throw Error('JSON requires safe integer literals, not decimals or exponent notation');
+    }
+    const result=run(validateInput(input),args.length?Number(args[1]):500);
     process.stdout.write(JSON.stringify(result)+'\n');
     process.exitCode=result.status==='ok'?0:3;
 } catch(error) {
