@@ -151,6 +151,9 @@ jobs:
       - name: Run independent CLI, interpreter parity and mutations
         run: python3 drakon-4-code/examples/hierarchy-js/verify.py
 
+      - name: Verify concurrent JavaScript on all reachable edges and mutations
+        run: python3 drakon-4-code/examples/concurrent-js/verify.py
+
   drakon-4-code-native:
     name: drakon-4-code standalone native JavaScript generation
     runs-on: ubuntu-latest
