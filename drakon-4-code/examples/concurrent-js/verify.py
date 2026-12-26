@@ -26,10 +26,10 @@ const rows=JSON.parse(text);
 const result=rows.map(r=>{
     if(r.kind==='initial')return m.initial(r.input);
     if(r.kind==='replay')return m.replay(r.input,r.trace);
-    const s=r.state;
+    const s=r.state, before=JSON.stringify(s);
     const answer={terminal:m.terminal(s),violation:m.propertyFailure(s,r.input),
       transitions:r.names.map(n=>m.transition(s,r.input,n))};
-    if(JSON.stringify(s)!==JSON.stringify(r.state))throw Error('input changed');
+    if(JSON.stringify(s)!==before)throw Error('input changed');
     return answer;
 });
 console.log(JSON.stringify(result));
