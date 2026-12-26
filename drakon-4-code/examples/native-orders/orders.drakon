@@ -1,0 +1,134 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Обработка очереди заказов"
+        },
+        "3": {
+            "type": "simpleoutput",
+            "style": "",
+            "content": "Отправить общую сводку",
+            "one": "1"
+        },
+        "4": {
+            "type": "loopend",
+            "style": "",
+            "one": "3"
+        },
+        "5": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Для каждого заказа",
+            "one": "19"
+        },
+        "6": {
+            "type": "action",
+            "style": "",
+            "content": "Записать итог заказа",
+            "one": "4"
+        },
+        "7": {
+            "type": "action",
+            "style": "",
+            "content": "Передать на доставку",
+            "one": "6"
+        },
+        "8": {
+            "type": "action",
+            "style": "",
+            "content": "Отложить из-за нехватки",
+            "one": "6"
+        },
+        "9": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Товара хватает?",
+            "one": "7",
+            "two": "8"
+        },
+        "10": {
+            "type": "action",
+            "style": "",
+            "content": "Отложить без ответа",
+            "one": "6"
+        },
+        "11": {
+            "type": "action",
+            "style": "",
+            "content": "Передать на ручную проверку",
+            "one": "10"
+        },
+        "12": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Ответ получен?",
+            "one": "9",
+            "two": "11"
+        },
+        "13": {
+            "type": "loopend",
+            "style": "",
+            "one": "12"
+        },
+        "14": {
+            "type": "loopbegin",
+            "style": "",
+            "content": "Пока ответ отсутствует и попыток меньше 2",
+            "one": "16"
+        },
+        "15": {
+            "type": "action",
+            "style": "",
+            "content": "Учесть попытку",
+            "one": "13"
+        },
+        "16": {
+            "type": "action",
+            "style": "",
+            "content": "Запросить остаток",
+            "one": "15"
+        },
+        "17": {
+            "type": "action",
+            "style": "",
+            "content": "Сбросить ответ и попытки",
+            "one": "14"
+        },
+        "18": {
+            "type": "action",
+            "style": "",
+            "content": "Попросить оплату",
+            "one": "6"
+        },
+        "19": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Заказ оплачен?",
+            "one": "17",
+            "two": "18"
+        },
+        "20": {
+            "type": "simpleinput",
+            "style": "",
+            "content": "Получить очередь заказов",
+            "one": "5"
+        },
+        "21": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "20"
+        }
+    },
+    "style": "",
+    "name": "Обработка очереди заказов"
+}

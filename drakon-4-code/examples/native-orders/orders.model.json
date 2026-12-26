@@ -1,0 +1,267 @@
+{
+  "domains": {
+    "orders": [
+      [],
+      [
+        {
+          "paid": false,
+          "need": 2,
+          "responses": [
+            9
+          ]
+        }
+      ],
+      [
+        {
+          "paid": true,
+          "need": 2,
+          "responses": [
+            2
+          ]
+        }
+      ],
+      [
+        {
+          "paid": true,
+          "need": 2,
+          "responses": [
+            0,
+            9
+          ]
+        }
+      ],
+      [
+        {
+          "paid": true,
+          "need": 2,
+          "responses": [
+            null,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "paid": true,
+          "need": 1,
+          "responses": [
+            null,
+            null,
+            9
+          ]
+        }
+      ],
+      [
+        {
+          "paid": true,
+          "need": 1,
+          "responses": []
+        }
+      ],
+      [
+        {
+          "paid": true,
+          "need": 2,
+          "responses": [
+            null,
+            2
+          ]
+        },
+        {
+          "paid": true,
+          "need": 3,
+          "responses": [
+            0,
+            8
+          ]
+        },
+        {
+          "paid": false,
+          "need": 1,
+          "responses": [
+            5
+          ]
+        },
+        {
+          "paid": true,
+          "need": 1,
+          "responses": [
+            null,
+            1
+          ]
+        }
+      ]
+    ]
+  },
+  "initial": {
+    "answer": null,
+    "attempts": 0
+  },
+  "rules": {
+    "Получить очередь заказов": {},
+    "Для каждого заказа": {
+      "each": "$orders",
+      "as": "order",
+      "index": "orderIndex"
+    },
+    "Заказ оплачен?": {
+      "test": [
+        "at",
+        "$order",
+        "paid"
+      ]
+    },
+    "Сбросить ответ и попытки": {
+      "set": {
+        "answer": null,
+        "attempts": 0
+      }
+    },
+    "Пока ответ отсутствует и попыток меньше 2": {
+      "test": [
+        "and",
+        [
+          "eq",
+          "$answer",
+          null
+        ],
+        [
+          "lt",
+          "$attempts",
+          2
+        ]
+      ]
+    },
+    "Запросить остаток": {
+      "set": {
+        "answer": [
+          "at",
+          [
+            "at",
+            "$order",
+            "responses"
+          ],
+          "$attempts",
+          null
+        ]
+      },
+      "emit": "ask"
+    },
+    "Учесть попытку": {
+      "set": {
+        "attempts": [
+          "add",
+          "$attempts",
+          1
+        ]
+      }
+    },
+    "Ответ получен?": {
+      "test": [
+        "ne",
+        "$answer",
+        null
+      ]
+    },
+    "Товара хватает?": {
+      "test": [
+        "ge",
+        "$answer",
+        [
+          "at",
+          "$order",
+          "need"
+        ]
+      ]
+    },
+    "Передать на доставку": {
+      "emit": "ship"
+    },
+    "Отложить из-за нехватки": {
+      "emit": "hold"
+    },
+    "Передать на ручную проверку": {
+      "emit": "manual"
+    },
+    "Отложить без ответа": {
+      "emit": "hold"
+    },
+    "Попросить оплату": {
+      "emit": "payment-needed"
+    },
+    "Записать итог заказа": {
+      "emit": "order-done"
+    },
+    "Отправить общую сводку": {
+      "emit": "summary"
+    }
+  },
+  "invariants": {
+    "Отправка только оплаченного заказа при достаточном остатке": [
+      "or",
+      [
+        "ne",
+        "$event",
+        "ship"
+      ],
+      [
+        "and",
+        [
+          "at",
+          "$order",
+          "paid"
+        ],
+        [
+          "ge",
+          "$answer",
+          [
+            "at",
+            "$order",
+            "need"
+          ]
+        ]
+      ]
+    ],
+    "Склад запрашивается только для оплаченного заказа": [
+      "or",
+      [
+        "ne",
+        "$event",
+        "ask"
+      ],
+      [
+        "at",
+        "$order",
+        "paid"
+      ]
+    ],
+    "Не более двух учтённых попыток": [
+      "le",
+      "$attempts",
+      2
+    ]
+  },
+  "post": {
+    "Один итог на заказ": [
+      "eq",
+      [
+        "count",
+        "$events",
+        "order-done"
+      ],
+      [
+        "len",
+        "$orders"
+      ]
+    ],
+    "Одна общая сводка": [
+      "eq",
+      [
+        "count",
+        "$events",
+        "summary"
+      ],
+      1
+    ]
+  }
+}
