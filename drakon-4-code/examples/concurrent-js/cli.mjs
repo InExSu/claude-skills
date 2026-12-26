@@ -30,19 +30,21 @@ try{
     const [cmd,...args]=process.argv.slice(2);let result;
     if(cmd==='validate'&&args.length===0)result=validate();
     else if(cmd==='check'){
-        let maxRuns=1000,maxConfigs=10000;const seen=new Set();
-        for(let i=0;i<args.length;i+=2){
+        let maxRuns=1000,maxConfigs=10000,coverage=false,requireCoverage=false;const seen=new Set();
+        for(let i=0;i<args.length;i++){
             if(seen.has(args[i]))throw Error('Repeated option');
             seen.add(args[i]);
-            if(args[i]==='--max-runs')maxRuns=integer(args[i+1]);
-            else if(args[i]==='--max-configs')maxConfigs=integer(args[i+1]);
+            if(args[i]==='--max-runs')maxRuns=integer(args[++i]);
+            else if(args[i]==='--max-configs')maxConfigs=integer(args[++i]);
+            else if(args[i]==='--coverage')coverage=true;
+            else if(args[i]==='--require-coverage')requireCoverage=true;
             else throw Error('Unknown option');
         }
-        result=check(maxRuns,maxConfigs);
+        result=check(maxRuns,maxConfigs,{coverage,requireCoverage});
     }else if(cmd==='replay'&&args.length<=1){
         const evidence=strictJSON(readFileSync(args[0]||0,'utf8')),ce=evidence.counterexample||evidence;
         result={status:'ok',...replay(ce.input,ce.trace)};
-    }else throw Error('Usage: node cli.mjs validate|check [--max-runs N] [--max-configs N]|replay [counterexample.json]');
+    }else throw Error('Usage: node cli.mjs validate|check [--max-runs N] [--max-configs N] [--coverage|--require-coverage]|replay [counterexample.json]');
     console.log(JSON.stringify(result));
-    process.exitCode={ok:0,safe:0,violation:1,deadlock:1,cycle:1,error:2,incomplete:3}[result.status];
+    process.exitCode={ok:0,safe:0,violation:1,deadlock:1,cycle:1,unreachable:1,error:2,incomplete:3}[result.status];
 }catch(e){console.log(JSON.stringify({status:'error',message:String(e.message)}));process.exitCode=2;}

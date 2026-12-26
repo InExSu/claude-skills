@@ -165,6 +165,13 @@ python3 scripts/drakon_concurrent.py validate examples/concurrent-order/group.js
 python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json
 ```
 
+При необходимости включай `--coverage` (или отдельную строгую
+приёмку `--require-coverage`): witness режима — вход и replay trace.
+`unobserved` при неполном переборе не означает недостижимость.
+`unreachable` допустимо только после полного safe перебора конечных
+доменов; строгая неполнота покрытия не равна нарушению безопасности.
+Обычный `check` не меняет формат своего отчёта.
+
 Границы v1: одна конечная синхронно-пошаговая группа, 2..8 работников,
 без вложенных вызовов внутри группы, асинхронной очереди и реального
 сетевого исполнения. Не выдавай её за универсальный планировщик или

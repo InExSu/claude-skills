@@ -94,6 +94,8 @@ JSON-конфигурации, не только по режимам. Кажды
 ```sh
 python3 scripts/drakon_concurrent.py validate examples/concurrent-order/group.json
 python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json
+python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json --coverage
+python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json --require-coverage
 python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json --max-runs 1 --max-configs 100
 python3 scripts/drakon_concurrent.py replay examples/concurrent-order/group.json counterexample.json
 ```
@@ -104,6 +106,28 @@ Transition ID — `actor:mode`; выключенный шаг или невер�
 цель перехода, до/после для всей конфигурации. Коды выхода 0 safe/validate/replay;
 1 violation/deadlock/cycle; 2 ошибка структуры/вычисления; 3 incomplete.
 Replay с восстановленным violation сам по себе успешно воспроизведён.
+
+## Необязательное покрытие управляющих режимов
+
+Обычный `check` сохраняет прежний формат отчёта. `--coverage` дополнительно
+возвращает `witnesses[actor][mode]={input,trace}`: первый вход в порядке
+домена, кратчайший BFS путь внутри этого входа к наблюдавшемуся режиму.
+Передай отдельный witness в `replay`: получишь действительные узлы и
+снимки до/после, а не предположение о достижимости. Наблюдатель получает
+отсоединённую копию состояния и трассы; не меняет перебор. Включена даже
+наблюдавшаяся конфигурация, нарушившая свойство: наблюдаемость не означает
+корректность. `unobserved` — ещё не наблюдавшиеся режимы.
+
+Только после полного безопасного перебора всех объявленных **конечных**
+доменов `coverage_complete=true` и публикуется `unreachable` —
+доказанно недостижимые **в этой ограниченной модели** режимы.
+При violation, deadlock, cycle или incomplete поле unreachable отсутствует
+(даже если другие входы уже проверены). `--require-coverage` включает
+coverage и отдельно требует достижения всех объявленных режимов: при
+полном safe переборе с пропусками статус `unreachable`, код 1.
+Это не нарушение инварианта безопасности, а неполнота покрытия.
+Без strict-режима такой же перебор остаётся safe; не расширяй домены
+искусственно ради зелёного покрытия, сверяй их с требованиями.
 
 [Пример заказа](../examples/concurrent-order/README.md) проверяет оба
 порядка завершения работников и необходимость компенсации. Не смешивай

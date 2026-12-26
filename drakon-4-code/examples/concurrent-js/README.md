@@ -19,6 +19,8 @@ python3 drakon-4-code/scripts/compile_concurrent_js.py \
   drakon-4-code/examples/concurrent-js/generated/group.mjs --check
 node drakon-4-code/examples/concurrent-js/cli.mjs validate
 node drakon-4-code/examples/concurrent-js/cli.mjs check
+node drakon-4-code/examples/concurrent-js/cli.mjs check --coverage
+node drakon-4-code/examples/concurrent-js/cli.mjs check --require-coverage
 node drakon-4-code/examples/concurrent-js/cli.mjs check --max-runs 1 --max-configs 100
 node drakon-4-code/examples/concurrent-js/cli.mjs replay counterexample.json
 python3 drakon-4-code/examples/concurrent-js/verify.py
@@ -64,6 +66,20 @@ scheduler, не последовательный планировщик вызо
 связывает проверенные графы, модели, group manifest и внедрённые runtime.
 `--check` сверяет байты, сборка проверяет синтаксис Node до атомарной замены.
 Можно указать `--hub` / `DRAKONHUB_DIR`, тестовый пример читает этот репозиторий.
+
+## Достижимость режимов (opt-in)
+
+`check --coverage` и `--require-coverage` совпадают с Python
+отчётом, включая replay witnesses всех наблюдавшихся локальных режимов.
+На полном примере 11/11 режимов. Только при `coverage_complete=true`
+публикуется `unreachable` ограниченной модели; при ошибке/лимите
+есть лишь `unobserved`. Строгое покрытие с недостижимыми режимами
+даёт `unreachable`, код 1, отдельно от безопасности (обычный
+полный check safe). Без флагов JSON отчёт неизменён.
+Тест дополнительно вызывает `advance` для каждого actor во всех 169
+достижимых конфигурациях: 507 вызовов, 208 enabled и 299 disabled.
+Сверяются node records и target с Python, замороженные входы/state
+не меняются.
 
 ## Приёмка и границы
 
