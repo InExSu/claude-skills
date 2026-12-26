@@ -116,6 +116,7 @@ def generate(manifest, hub):
     # must round-trip exactly. Domains only define the finite verification set.
     sources={name:{'nodes':m.nodes,'model':m.model} for name,m in h.machines.items()}
     check_json(sources)
+    check_json(h.domains)  # finite test domain must obey JS numeric contract too
     digest=hashlib.sha256(literal({'root':h.root,'machines':sources}).encode()).hexdigest()
     # Runtime literal is embedded to make the result self-contained. No import
     # path from schema/model is ever interpreted as code.

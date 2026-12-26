@@ -128,6 +128,50 @@ class Verify(unittest.TestCase):
         self.model('payment',lambda m:m['rules']['Записать попытку']['set'].update(mode='PAID'))
         self.assertNotEqual(self.build().returncode,0)
 
+    def expression_fixture(self,outputs):
+        self.manifest.write_text(json.dumps({'version':1,'root':'order','machines':['order'],'domains':{'n':[0]}}))
+        self.scheme('order',lambda _: '# Вычисления\n  $ Управляющее состояние\n    = NEW\n      Переход: DONE\n    = DONE\n      Итог: done\n')
+        def change(m):
+            m.clear();m.update(initialMode='NEW',inputs={'n':'int'},outputs=outputs,post={'terminal':True})
+        self.model('order',change)
+
+    def test_expression_parity(self):
+        self.expression_fixture({
+            'unicode':['len','🐉'],
+            'objects':['eq',['lit',{'a':1,'b':False}],['lit',{'b':False,'a':1}]],
+            'types':['ne',False,0],
+            'nested':['ne',['lit',[False]],['lit',[0]]],
+            'zero':['eq','$n',0],
+            'add':['add',9007199254740990,1],
+            'sub':['sub',-9007199254740990,1],
+        })
+        self.generate()
+        result=self.run_js({'n':-0})
+        self.assertEqual(result,Hierarchy(self.manifest).run({'n':0}))
+        self.assertEqual(result['data'],{'unicode':1,'objects':True,'types':True,'nested':True,
+                                        'zero':True,'add':9007199254740991,'sub':-9007199254740991})
+        # JSON.parse("-0") produces JS negative zero; Python reads int 0.
+        raw=subprocess.run(['node',str(self.folder/'cli.mjs')],input='{"n":-0}',capture_output=True,text=True)
+        self.assertEqual(json.loads(raw.stdout),result)
+
+    def test_unsafe_integer_fail_closed(self):
+        for number in (9007199254740992,9007199254740993,-9007199254740992):
+            self.expression_fixture({'bad':number})
+            self.assertNotEqual(self.build().returncode,0)
+        self.expression_fixture({'ok':'$n'})
+        manifest=json.loads(self.manifest.read_text())
+        manifest['domains']['n']=[9007199254740993]
+        self.manifest.write_text(json.dumps(manifest))
+        self.assertNotEqual(self.build().returncode,0)
+        self.expression_fixture({'ok':'$n'})
+        self.generate()
+        for number in (9007199254740992,9007199254740993):
+            self.assertEqual(self.run_js({'n':number})['status'],'error')
+        for expression in (['add',9007199254740991,1],['sub',-9007199254740991,1]):
+            self.expression_fixture({'overflow':expression})
+            self.generate()
+            self.assertEqual(self.run_js({'n':0})['status'],'error')
+
     def test_native_drift_and_generated_drift(self):
         self.generate()
         expected=self.output.read_bytes()

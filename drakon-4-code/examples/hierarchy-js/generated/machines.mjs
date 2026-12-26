@@ -3,10 +3,18 @@
 // Source SHA-256: 972cd4c24511405fa4120ff76e076c65ef419645cc7c87659bf69ddaa9349d66
 
 // Fixed offline runtime for generated synchronous hierarchical machines.
-import {isDeepStrictEqual as eq} from 'node:util';
 const copy = x => structuredClone(x);
 const object=x=>x!==null && typeof x==='object' && !Array.isArray(x) &&
   (Object.getPrototypeOf(x)===Object.prototype || Object.getPrototypeOf(x)===null);
+// JSON equality: type-sensitive, object insertion order-independent and
+// negative zero equivalent to zero (as parsed by Python's JSON integer model).
+function eq(a,b){
+    if(a===b)return true;
+    if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+    if(object(a)&&object(b))return Object.keys(a).length===Object.keys(b).length&&
+        Object.keys(a).every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]));
+    return false;
+}
 function checkJson(x, depth=0, budget={left:100000}) {
     if (--budget.left<0 || depth>32) throw Error('JSON too large');
     if (x===null || typeof x==='boolean' || typeof x==='string' || Number.isSafeInteger(x)) return;
