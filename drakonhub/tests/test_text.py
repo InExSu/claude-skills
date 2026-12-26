@@ -2,15 +2,18 @@
 """Примеры из текста и регрессии сборки. Запуск из drakonhub: python3 tests/test_text.py"""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 o_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(o_root / "scripts"))
 
+from drakon_contract import s_paths_validate
 from drakon_format import build_diagram, check_drakon, diagram_to_dsl, parse_dsl
 
 
@@ -173,6 +176,69 @@ class BuildTest(unittest.TestCase):
         o_report = self.o_run(s_mutant, *a_flags, i_code=1)
         self.assertEqual("PATH", o_report["o_Error"]["s_Code"])
         self.assertEqual(o_bytes, self.o_dest.read_bytes())
+
+    def test_engine_required_cannot_silently_fall_back(self):
+        self.o_dest.write_bytes(b"old")
+        with patch.dict(os.environ, {"CHROME_BIN": str(self.o_dir / "absent")}):
+            o_report = self.o_run("# Отчёт\n  Отправить отчёт", "--engine", i_code=1)
+        self.assertEqual("failed", o_report["s_Engine"])
+        self.assertEqual("ENGINE", o_report["o_Error"]["s_Code"])
+        self.assertEqual(b"old", self.o_dest.read_bytes())
+        self.assertEqual([self.o_src, self.o_dest], sorted(self.o_dir.iterdir()))
+
+    def test_select_default_and_missing_path(self):
+        o_src = o_root / "templates/routing.dsl"
+        s_dsl = o_src.read_text(encoding="utf-8")
+        o_paths = o_src.with_suffix(".paths.json")
+        self.o_run(s_dsl, "--expect", str(o_paths))
+        a_paths = json.loads(o_paths.read_text(encoding="utf-8"))
+        s_error = s_paths_validate(o_diagram_create(s_dsl), a_paths[:-1])
+        self.assertIn("нет маршрута", s_error)
+
+    def test_negative_polarity_follows_flag(self):
+        o_paths = o_root / "templates/order.paths.json"
+        a_paths = json.loads(o_paths.read_text(encoding="utf-8"))
+        o_doc = o_diagram_create((o_root / "templates/order.dsl").read_text(encoding="utf-8"))
+        o_question = next(o for o in o_doc["items"].values() if o["type"] == "question")
+        o_question["flag1"] = 0
+        self.assertIn("Собрать заказ", s_paths_validate(o_doc, a_paths))
+        o_question["one"], o_question["two"] = o_question["two"], o_question["one"]
+        self.assertEqual("", s_paths_validate(o_doc, a_paths))
+
+    def test_packing_contract_detects_wrong_loop_scope(self):
+        a_paths = [["~ Для каждой коробки", "~ Для каждого товара в коробке",
+                    "Уложить товар", "~", "Закрыть коробку", "~", "Отправить груз"]]
+        s_source = (o_root / "templates/packing.dsl").read_text(encoding="utf-8")
+        self.assertEqual("", s_paths_validate(o_diagram_create(s_source), a_paths))
+        s_mutant = s_source.replace("    Закрыть", "  Закрыть")
+        self.assertIn("Закрыть коробку", s_paths_validate(o_diagram_create(s_mutant), a_paths))
+
+    def test_incomplete_silhouette_has_no_shared_final_phase(self):
+        s_source = """# Заказ
+@ Решение
+  ? Доступен?
+    да:
+      Собрать
+    нет:
+      @ Отказ
+        Отменить"""
+        o_report = self.o_run(s_source, i_code=1)
+        self.assertIn("фаз", o_report["o_Error"]["s_Message"])
+        self.assertFalse(self.o_dest.exists())
+
+    def test_bad_indentation_names_first_different_line(self):
+        o_report = self.o_run("# Заказ\nОтправить заказ", "--profile", i_code=1)
+        self.assertEqual("FIDELITY", o_report["o_Error"]["s_Code"])
+        self.assertIn("строка 2", o_report["o_Error"]["s_Message"])
+        self.assertFalse(o_report["a_Profile"][-1]["b_Ok"])
+        self.assertFalse(self.o_dest.exists())
+
+    def test_rebuild_is_byte_stable(self):
+        s_source = "# Заказ\n  << Принять заказ\n  >> Отправить итог"
+        self.o_run(s_source)
+        o_before = self.o_dest.read_bytes()
+        self.o_run(s_source, "--profile")
+        self.assertEqual(o_before, self.o_dest.read_bytes())
 
 
 if __name__ == "__main__":

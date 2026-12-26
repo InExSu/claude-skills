@@ -59,19 +59,36 @@ def s_icon_validate(o_line, s_raw):
     return ""
 
 
-def s_block_validate(a_lines, a_source, s_parent, o_names):
+def o_side_phases_get(a_roots):
+    """Разрешённый боковой адрес заканчивает фазу перед общей следующей."""
+    a_phases = [o for o in a_roots if o.kind == "branch"]
+    o_allowed = set()
+    for o_phase in a_phases[:-1]:
+        if not o_phase.children:
+            continue
+        o_last = o_phase.children[-1]
+        if o_last.kind != "question" or [o.kind for o in o_last.children] != ["yes", "no"]:
+            continue
+        o_yes, o_no = o_last.children
+        if b_body_check(o_yes.children) and len(o_no.children) == 1:
+            o_allowed.add(o_no.children[0].lineno)
+    return o_allowed
+
+
+def s_block_validate(a_lines, a_source, s_parent, o_names, o_allowed):
     a_ctrl = []
     for i, o_line in enumerate(a_lines):
         s_kind = o_line.kind
         s_raw = a_source[o_line.lineno - 1].strip()
         s_error = s_icon_validate(o_line, s_raw)
         if s_kind == "branch":
-            if s_parent not in ("root", "no") or (s_parent == "no" and len(a_lines) != 1):
-                s_error = "вложенная фаза @ допустима только как единственный блок нет:"
+            if s_parent != "root" and o_line.lineno not in o_allowed:
+                s_error = ("вложенная фаза @ допустима в нет: последнего вопроса фазы "
+                           "с непустым да: и общей следующей фазой @")
             if o_line.text in o_names:
                 s_error = "повторное имя фазы @"
             o_names.add(o_line.text)
-        if s_kind == "comment" and (i + 1 == len(a_lines) or a_lines[i+1].kind == "callout"):
+        if s_kind == "comment" and (i + 1 == len(a_lines) or a_lines[i + 1].kind == "callout"):
             s_error = "поместите комментарий > над его иконкой"
         if s_kind == "ctrlstart":
             a_ctrl.append(o_line.lineno)
@@ -83,7 +100,7 @@ def s_block_validate(a_lines, a_source, s_parent, o_names):
         if s_error:
             return f"строка {o_line.lineno}: {s_error}"
         if o_line.children:
-            s_error = s_block_validate(o_line.children, a_source, s_kind, o_names)
+            s_error = s_block_validate(o_line.children, a_source, s_kind, o_names, o_allowed)
             if s_error:
                 return s_error
     if a_ctrl:
@@ -99,7 +116,7 @@ def s_source_validate(a_roots, s_source):
     for i, s_line in enumerate(s_source.split("\n"), 1):
         if "\t" in s_line:
             return f"строка {i}: замените табуляцию пробелами"
-    return s_block_validate(a_roots, s_source.split("\n"), "root", set())
+    return s_block_validate(a_roots, s_source.split("\n"), "root", set(), o_side_phases_get(a_roots))
 
 
 def o_choices_get(o_items, o_node):
