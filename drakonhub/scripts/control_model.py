@@ -40,8 +40,11 @@ def cycle_trace(edges, paths):
     return None
 
 
-def explore(initial, successors, terminal, invariant, limit=10000):
+def explore(initial, successors, terminal, invariant, limit=10000, observe=None):
     """successors yields (transition ID, new configuration); callbacks must be pure.
+
+    observe, if supplied, receives a detached configuration and its shortest trace
+    once per dequeued state, including initial, terminal and failing states.
 
     safe means all reachable states passed invariant and every maximal path
     reaches a terminal in this finite graph. A reachable cycle is reported
@@ -62,6 +65,8 @@ def explore(initial, successors, terminal, invariant, limit=10000):
         fingerprint = queue.popleft()
         state, trace = states[fingerprint], paths[fingerprint]
         edges[fingerprint] = []
+        if observe is not None:
+            observe(deepcopy(state), list(trace))
         if not invariant(deepcopy(state)):
             return dict(status='violation', trace=trace, state=state, visited=len(states), transitions=edge_count)
         if terminal(deepcopy(state)):
