@@ -40,12 +40,14 @@ def cycle_trace(edges, paths):
     return None
 
 
-def explore(initial, successors, terminal, invariant, limit=10000):
+def explore(initial, successors, terminal, invariant, limit=10000, *, collect_terminal_traces=False):
     """successors yields (transition ID, new configuration); callbacks must be pure.
 
     safe means all reachable states passed invariant and every maximal path
     reaches a terminal in this finite graph. A reachable cycle is reported
     separately even if an exit is also possible (no fairness assumption).
+    collect_terminal_traces adds one shortest replay witness per terminal
+    configuration; the default report remains unchanged.
     """
     if type(limit) is not int or limit < 1:
         raise ValueError('limit must be positive')
@@ -56,6 +58,7 @@ def explore(initial, successors, terminal, invariant, limit=10000):
     paths = {fingerprint: []}
     edges = {}
     outcomes = []
+    terminal_traces = []
     truncated = False
     edge_count = 0
     while queue:
@@ -66,6 +69,8 @@ def explore(initial, successors, terminal, invariant, limit=10000):
             return dict(status='violation', trace=trace, state=state, visited=len(states), transitions=edge_count)
         if terminal(deepcopy(state)):
             outcomes.append(state)
+            if collect_terminal_traces:
+                terminal_traces.append(trace)
             continue
         options = list(successors(deepcopy(state)))
         if not options:
@@ -90,8 +95,11 @@ def explore(initial, successors, terminal, invariant, limit=10000):
         trace, cycle_start, repeated = lasso
         return dict(status='cycle', trace=trace, cycle_start=cycle_start, state=states[repeated],
                     visited=len(states), transitions=edge_count, incomplete=truncated)
-    return dict(status='incomplete' if truncated else 'safe', visited=len(states),
-                transitions=edge_count, outcomes=outcomes)
+    result = dict(status='incomplete' if truncated else 'safe', visited=len(states),
+                  transitions=edge_count, outcomes=outcomes)
+    if collect_terminal_traces:
+        result['terminal_traces'] = terminal_traces
+    return result
 
 
 def replay(initial, successors, trace):
