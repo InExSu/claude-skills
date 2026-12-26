@@ -1,0 +1,155 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Управление завершением заказа"
+        },
+        "3": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: PROCESS",
+            "one": "1"
+        },
+        "4": {
+            "type": "action",
+            "style": "",
+            "content": "Принять заявку",
+            "one": "3"
+        },
+        "5": {
+            "type": "case",
+            "style": "",
+            "content": "NEW",
+            "one": "4",
+            "two": "10"
+        },
+        "6": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: REPORT_SUCCESS",
+            "one": "1"
+        },
+        "7": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: REPORT_CANCEL",
+            "one": "1"
+        },
+        "8": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Отгрузка состоялась?",
+            "one": "6",
+            "two": "7"
+        },
+        "9": {
+            "type": "insertion",
+            "style": "",
+            "content": "fulfillment",
+            "one": "8"
+        },
+        "10": {
+            "type": "case",
+            "style": "",
+            "content": "PROCESS",
+            "one": "9",
+            "two": "14"
+        },
+        "11": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: SUCCESS",
+            "one": "1"
+        },
+        "12": {
+            "type": "action",
+            "style": "",
+            "content": "Сообщить об отправке",
+            "one": "11"
+        },
+        "13": {
+            "type": "action",
+            "style": "",
+            "content": "Зафиксировать число попыток",
+            "one": "12"
+        },
+        "14": {
+            "type": "case",
+            "style": "",
+            "content": "REPORT_SUCCESS",
+            "one": "13",
+            "two": "18"
+        },
+        "15": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: CANCEL",
+            "one": "1"
+        },
+        "16": {
+            "type": "action",
+            "style": "",
+            "content": "Сообщить об отказе",
+            "one": "15"
+        },
+        "17": {
+            "type": "action",
+            "style": "",
+            "content": "Зафиксировать число попыток",
+            "one": "16"
+        },
+        "18": {
+            "type": "case",
+            "style": "",
+            "content": "REPORT_CANCEL",
+            "one": "17",
+            "two": "20"
+        },
+        "19": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: reported_shipped",
+            "one": "1"
+        },
+        "20": {
+            "type": "case",
+            "style": "",
+            "content": "SUCCESS",
+            "one": "19",
+            "two": "22"
+        },
+        "21": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: reported_cancelled",
+            "one": "1"
+        },
+        "22": {
+            "type": "case",
+            "style": "",
+            "content": "CANCEL",
+            "one": "21"
+        },
+        "23": {
+            "type": "select",
+            "style": "",
+            "content": "Управляющее состояние",
+            "one": "5"
+        },
+        "24": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "23"
+        }
+    },
+    "style": "",
+    "name": "Управление завершением заказа"
+}

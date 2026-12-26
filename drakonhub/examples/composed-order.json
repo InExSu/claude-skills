@@ -1,0 +1,13 @@
+{
+  "version":1,
+  "parent":"pipeline",
+  "parentDir":"composed-order",
+  "groupName":"concurrent_fulfillment",
+  "groupPath":"concurrent-order/group.json",
+  "domains":{"available":[false,true],"responses":[[],[true],[false,true],[false,false]]},
+  "outputs":{
+    "attempts":{"type":"int","value":["at",["at",["at","$results","payment"],"data"],"attempts"]},
+    "reserved":{"type":"bool","value":["at","$shared","reserved"]},
+    "refunded":{"type":"bool","value":["at","$shared","refunded"]}
+  }
+}

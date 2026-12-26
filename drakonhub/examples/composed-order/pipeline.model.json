@@ -1,0 +1,23 @@
+{
+  "initialMode": "NEW",
+  "inputs": {"available":"bool","responses":"list"},
+  "data": {"attempts":0},
+  "calls": {"fulfillment":{"machine":"concurrent_fulfillment","args":{"available":"$available","responses":"$responses"}}},
+  "rules": {
+    "Принять заявку":{"emit":"accepted"},
+    "Отгрузка состоялась?":{"test":["eq",["at",["at","$results","fulfillment"],"outcome"],"shipped"]},
+    "Зафиксировать число попыток":{"set":{"attempts":["at",["at",["at","$results","fulfillment"],"data"],"attempts"]}},
+    "Сообщить об отправке":{"emit":"notify-shipped"},
+    "Сообщить об отказе":{"emit":"notify-cancelled"}
+  },
+  "outputs":{"attempts":"$attempts"},
+  "invariants":{
+    "Сообщение только после возврата группы":["or",["eq",["add",["count","$events","notify-shipped"],["count","$events","notify-cancelled"]],0],["ne",["at","$results","fulfillment",null],null]],
+    "Не больше одного сообщения":["le",["add",["count","$events","notify-shipped"],["count","$events","notify-cancelled"]],1]
+  },
+  "post":{
+    "Итог соответствует реальному результату группы":["eq",["eq","$mode","SUCCESS"],["eq",["at",["at","$results","fulfillment"],"outcome"],"shipped"]],
+    "Число попыток передано родителю":["eq","$attempts",["at",["at",["at","$results","fulfillment"],"data"],"attempts"]],
+    "Ровно одно сообщение":["eq",["add",["count","$events","notify-shipped"],["count","$events","notify-cancelled"]],1]
+  }
+}
