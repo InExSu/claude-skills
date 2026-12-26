@@ -67,6 +67,9 @@ jobs:
       - name: Compile the scripts
         run: python3 -m py_compile drakonhub/scripts/*.py
 
+      - name: Check text-to-diagram contracts and DSL regressions
+        run: python3 -m unittest discover -s drakonhub/tests
+
       - name: Validate every template
         working-directory: drakonhub
         run: |
