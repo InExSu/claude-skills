@@ -173,3 +173,29 @@ jobs:
 
       - name: Verify native scheme and standalone compiled CLI
         run: python3 drakon-4-code/examples/native-orders/verify.py
+
+  drakon-4-code-concurrent:
+    name: drakon-4-code concurrent JavaScript generation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Check generated concurrent group against source
+        run: python3 drakon-4-code/scripts/compile_concurrent_js.py drakonhub/examples/concurrent-order/group.json drakon-4-code/examples/concurrent-js/generated/group.mjs --check
+
+      - name: Verify all reachable edges, replay and counterexamples
+        run: python3 drakon-4-code/examples/concurrent-js/verify.py
