@@ -8,6 +8,7 @@ import argparse
 import json
 import sys
 
+from drakon_parallel import Scheduler
 from drakon_model import (Graph, a_actions, a_inputs_get, b_boolean_check,
                           m_value_get, o_json_load, o_rules_create)
 
@@ -128,17 +129,28 @@ class Interpreter:
         self.o_model = {} if self.b_explore else o_model
         self.o_rules = {} if self.b_explore else o_rules_create(self.o_graph, o_model)
 
-    def o_run(self, o_input, i_max_steps=500, o_choices=None):
+    def o_run(self, o_input, i_max_steps=500, o_choices=None, a_schedule=None):
+        o_result = self.o_execute(o_input, i_max_steps, o_choices, a_schedule)
+        if a_schedule is not None and a_schedule != o_result.get("schedule", []):
+            raise ValueError("Лишние решения в schedule")
+        return o_result
+
+    def o_execute(self, o_input, i_max_steps, o_choices, a_schedule):
         if set(o_input) != self.o_model.get("domains", {}).keys():
             raise ValueError("Ключи входа должны совпадать с domains")
-        if self.b_explore != (o_choices is not None):
+        if self.b_explore and o_choices is None:
             raise ValueError("Для одиночного запуска нужна модель")
-        o_state = State(self, o_input, o_choices)
+        o_state = State(self, o_input, o_choices if self.b_explore else None)
+        o_scheduler = Scheduler(o_state, o_choices, a_schedule, self.o_model.get("initial", {}))
         s_id, a_trace = self.o_graph.s_entry, []
         o_result = {"input": o_input, "trace": a_trace, "status": "incomplete"}
+        if self.o_graph.o_forks:
+            o_result["schedule"] = o_scheduler.a_schedule
         try:
             for _ in range(i_max_steps):
-                o_step = o_state.o_step(s_id)
+                s_lane = o_scheduler.s_choose()
+                s_id = o_scheduler.o_ready[s_lane][0]
+                o_step, o_state = o_scheduler.r_step(s_lane)
                 a_trace.append(o_step)
                 b_end = o_step["type"] == "end"
                 for s_group in (("invariants", "post") if b_end else ("invariants",)):
@@ -148,21 +160,18 @@ class Interpreter:
                                         group=s_group, node=s_id, events=o_state.o_vars["events"])
                 if b_end:
                     return dict(o_result, status="ok", events=o_state.o_vars["events"])
-                s_id = o_step["next"]
+                s_id = next(iter(o_scheduler.o_ready), None)
         except (ValueError, KeyError, TypeError, IndexError) as o_error:
             raise ValueError(f"Узел {s_id}, вход {o_input!r}: {o_error}") from o_error
         return dict(o_result, limit="max-steps", node=s_id, events=o_state.o_vars["events"])
 
     def a_scenarios(self, i_loop_bound):
-        if self.b_explore:
+        for o_input in a_inputs_get(self.o_model.get("domains", {})):
             a_prefix = []
             while a_prefix is not None:
                 o_choices = Choices(a_prefix, i_loop_bound)
-                yield {}, o_choices
+                yield o_input, o_choices
                 a_prefix = o_choices.a_next
-        else:
-            for o_input in a_inputs_get(self.o_model.get("domains", {})):
-                yield o_input, None
 
     def o_check(self, i_max_runs=1000, i_max_steps=500, i_loop_bound=2, b_traces=False):
         if i_max_runs < 1 or i_max_steps < 1 or i_loop_bound < 0:
@@ -206,7 +215,12 @@ def o_command_run(o_args):
     if o_args.mode == "run":
         if o_args.max_steps <= 0:
             raise ValueError("max-steps должен быть > 0")
-        return o_machine.o_run(o_json_load(o_args.input), o_args.max_steps)
+        o_input = o_json_load(o_args.input)
+        if o_args.replay:
+            if set(o_input) != {"input", "schedule"} or not isinstance(o_input["input"], dict) or not isinstance(o_input["schedule"], list):
+                raise ValueError("--replay ожидает объект с полями input и schedule")
+            return o_machine.o_run(o_input["input"], o_args.max_steps, a_schedule=o_input["schedule"])
+        return o_machine.o_run(o_input, o_args.max_steps)
     return o_machine.o_check(o_args.max_runs, o_args.max_steps, getattr(o_args, "loop_bound", 2),
                              o_args.traces)
 
@@ -224,6 +238,7 @@ def i_main():
             o_mode.add_argument("--loop-bound", type=int, default=2)
         if s_mode == "run":
             o_mode.add_argument("input")
+            o_mode.add_argument("--replay", action="store_true", help="Повторить input и schedule")
         else:
             o_mode.add_argument("--max-runs", type=int, default=1000)
             o_mode.add_argument("--traces", action="store_true")

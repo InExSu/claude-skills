@@ -121,7 +121,7 @@ class InterpreterTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "логическое"):
             Interpreter(self.o_doc, self.o_model).o_run({"available": 1})
         with self.assertRaisesRegex(ValueError, "не поддерживается"):
-            Interpreter(o_json_load(o_templates / "parallel-and-timer.drakon"))
+            Interpreter(o_build("# Передача\n  & Участок"))
 
     def test_no_run_past_limit(self):
         self.o_model["domains"]["available"] = [True, "bad"]
