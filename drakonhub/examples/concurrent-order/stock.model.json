@@ -1,0 +1,11 @@
+{
+  "initialMode": "CHECK",
+  "inputs": {"available": "bool"},
+  "data": {"reserved": false},
+  "rules": {
+    "Товар доступен?": {"test": "$available"},
+    "Создать резерв": {"set": {"reserved": true}, "emit": "reserve"}
+  },
+  "outputs": {"reserved": "$reserved"},
+  "invariants": {"Нет резерва без товара": ["or", "$available", ["not", "$reserved"]]}
+}

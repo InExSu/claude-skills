@@ -1,0 +1,86 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Управление резервом"
+        },
+        "3": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: RESERVED",
+            "one": "1"
+        },
+        "4": {
+            "type": "action",
+            "style": "",
+            "content": "Создать резерв",
+            "one": "3"
+        },
+        "5": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: REJECTED",
+            "one": "1"
+        },
+        "6": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Товар доступен?",
+            "one": "4",
+            "two": "5"
+        },
+        "7": {
+            "type": "case",
+            "style": "",
+            "content": "CHECK",
+            "one": "6",
+            "two": "9"
+        },
+        "8": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: reserved",
+            "one": "1"
+        },
+        "9": {
+            "type": "case",
+            "style": "",
+            "content": "RESERVED",
+            "one": "8",
+            "two": "11"
+        },
+        "10": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: rejected",
+            "one": "1"
+        },
+        "11": {
+            "type": "case",
+            "style": "",
+            "content": "REJECTED",
+            "one": "10"
+        },
+        "12": {
+            "type": "select",
+            "style": "",
+            "content": "Управляющее состояние",
+            "one": "7"
+        },
+        "13": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "12"
+        }
+    },
+    "style": "",
+    "name": "Управление резервом"
+}
