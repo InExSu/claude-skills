@@ -138,6 +138,7 @@ class Verify(unittest.TestCase):
     def test_expression_parity(self):
         self.expression_fixture({
             'unicode':['len','🐉'],
+            'ascii_number':['number','номер -17'],
             'objects':['eq',['lit',{'a':1,'b':False}],['lit',{'b':False,'a':1}]],
             'types':['ne',False,0],
             'nested':['ne',['lit',[False]],['lit',[0]]],
@@ -148,7 +149,7 @@ class Verify(unittest.TestCase):
         self.generate()
         result=self.run_js({'n':-0})
         self.assertEqual(result,Hierarchy(self.manifest).run({'n':0}))
-        self.assertEqual(result['data'],{'unicode':1,'objects':True,'types':True,'nested':True,
+        self.assertEqual(result['data'],{'unicode':1,'ascii_number':-17,'objects':True,'types':True,'nested':True,
                                         'zero':True,'add':9007199254740991,'sub':-9007199254740991})
         # JSON.parse("-0") produces JS negative zero; Python reads int 0.
         raw=subprocess.run(['node',str(self.folder/'cli.mjs')],input='{"n":-0}',capture_output=True,text=True)
@@ -171,6 +172,27 @@ class Verify(unittest.TestCase):
             self.expression_fixture({'overflow':expression})
             self.generate()
             self.assertEqual(self.run_js({'n':0})['status'],'error')
+
+    def test_cli_integer_literal_spelling(self):
+        self.generate()
+        for token in ('1.0','1e0','-0.0','0E+2'):
+            # Values nested in a list are rejected before the machine runs,
+            # even though the chosen path never reads the list.
+            raw='{"available":false,"responses":[{"x":'+token+'}]}'
+            result=subprocess.run(['node',str(self.folder/'cli.mjs')],input=raw,capture_output=True,text=True)
+            self.assertEqual(result.returncode,2)
+            self.assertIn('integer literals',json.loads(result.stdout)['message'])
+        raw=json.dumps({'available':False,'responses':['1.0','1e0','quoted " -0.0',r'backslash \ 2E+3']})
+        ok=subprocess.run(['node',str(self.folder/'cli.mjs')],input=raw,capture_output=True,text=True)
+        self.assertEqual(ok.returncode,0)
+        self.assertEqual(json.loads(ok.stdout)['events'],['accepted','reject'])
+
+    def test_number_ascii_contract(self):
+        self.expression_fixture({'number':['number','номер ١٧']})
+        self.generate()
+        self.assertEqual(self.run_js({'n':0})['status'],'error')
+        with self.assertRaises(ValueError):
+            Hierarchy(self.manifest).run({'n':0})
 
     def test_native_drift_and_generated_drift(self):
         self.generate()
