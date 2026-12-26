@@ -97,7 +97,7 @@ flowchart LR
 |---|---|
 | **[agent-token-budget](agent-token-budget/SKILL.md)** | Token burn in agent sessions: prompt size, context growth, tool output, history compaction, model choice and gateway limits. Turns "why is the credit balance dropping" into a budget with a measured cause. |
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Architecture principles for AI agents drawn from the Russian psychological school — Luria, Vygotsky, Bernstein, Bakhtin: internal speech, sensorimotor loops, sense-making. |
-| **[drakonhub](drakonhub/SKILL.md)** | Turns ordinary text into a JSON file containing a DRAKON diagram (`.drakon`) and structured mind maps (`.graf`): exact JSON schema, icon semantics, language rules, a validator and templates. Viewing — [DrakonHub](https://drakonhub.com/) by Stepan Mitkin. |
+| **[drakonhub](drakonhub/SKILL.md)** | Turn prose into DRAKON diagrams. Check the graph and expected paths, then test rendering and pseudocode generation with DrakonHub. Also reads .graf mind maps. |
 | **[drakon-silhouette](drakon-silhouette/SKILL.md)** | Fast DRAKON silhouette from code: find the finite control automaton (Shalyto) — control states and transitions — and drop computational states. Compact `.sil` DSL, pure-Python compiler, no headless engine. |
 | **[drakon-4-code](drakon-4-code/SKILL.md)** | Save and reuse the practice of building DRAKON schemes as the source of truth for generating code in any language, with generated artifacts, acceptance tests and mutation checks. |
 | **[browser-background](browser-background/SKILL.md)** | Background browser automation through `orca computer`: never `--restore-window`, use `--no-screenshot` where possible, focus elements by index from `get-app-state` — no window steals focus. |
@@ -107,6 +107,12 @@ flowchart LR
 ## 🐉 drakonhub spotlight
 
 Two skills ship executable tooling. [`drakonhub`](drakonhub/SKILL.md) turns ordinary, human-readable text into a DRAKON diagram (`.drakon`) and structured mind maps (`.graf`) — full rules, DSL, validator, renderer and templates, with a slow headless-engine check. [`drakon-silhouette`](drakon-silhouette/SKILL.md) is the fast path: extract the finite control automaton (Shalyto) from code and draw only its states and transitions, in ~20 ms with pure Python. For viewing, use [DrakonHub](https://drakonhub.com/) by Stepan Mitkin.
+
+From `drakonhub`, build an order flow and verify both outcomes. Add `--engine` to test in Chromium.
+
+```sh
+python3 scripts/drakon_build.py templates/order.dsl order.drakon --expect templates/order.paths.json
+```
 
 ---
 
@@ -145,10 +151,10 @@ claude-skills/
 ├── drakonhub/
 │   ├── SKILL.md
 │   ├── reference/{file-format,engine-rules,code-generator}.md
-│   ├── scripts/{drakon_format,drakon_tool,drakon_dsl,drakon_render,drakon_try}.py
+│   ├── scripts/{drakon_build,drakon_contract,drakon_format,drakon_tool,drakon_dsl,drakon_render,drakon_try}.py
 │   ├── scripts/{sequence_format,state_format}.py
 │   └── templates/{minimal,choice-and-loop,silhouette,select,parallel-and-timer}.drakon
-│                  {workout,parallel-and-timer}.dsl {mind-map.graf,silhouette.mmd}
+│                  {workout,parallel-and-timer,order,packing,retry,routing}.dsl {mind-map.graf,silhouette.mmd}
 │                  {oauth2-flow.seq,order-state.sm}
 ├── drakon-silhouette/
 │   ├── SKILL.md

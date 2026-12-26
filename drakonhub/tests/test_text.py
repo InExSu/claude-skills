@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Примеры из текста и регрессии сборки. Запуск из drakonhub: python3 tests/test_text.py"""
 
+import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -105,6 +108,71 @@ class GraphTest(unittest.TestCase):
         s_side = next(o["side"] for o in o_items.values() if "side" in o)
         o_items[s_side] = []
         self.assertTrue(check_drakon(o_doc)[0])
+
+
+class BuildTest(unittest.TestCase):
+    def setUp(self):
+        o_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(o_dir.cleanup)
+        self.o_dir = Path(o_dir.name)
+        self.o_src = self.o_dir / "input.dsl"
+        self.o_dest = self.o_dir / "result.drakon"
+
+    def o_run(self, s_source, *a_flags, i_code=0):
+        self.o_src.write_text(s_source, encoding="utf-8")
+        o_proc = subprocess.run(
+            [sys.executable, str(o_root / "scripts/drakon_build.py"),
+             str(self.o_src), str(self.o_dest), "--json", *a_flags],
+            capture_output=True, text=True, timeout=10)
+        self.assertEqual(i_code, o_proc.returncode, o_proc.stderr + o_proc.stdout)
+        return json.loads(o_proc.stdout)
+
+    def test_rejects_ambiguous_dsl_and_preserves_file(self):
+        self.o_dest.write_bytes(b"previous")
+        for s_bad in (
+            "", "  ? Готово?\n    да:\n      Выдать", "  ? Готово?\n    да:\n    нет:",
+            "  ? Готово?\n    да:\n      Выдать\n    да:\n      Удалить\n    нет:",
+            "  $ Канал\n    = Почта\n      Выдать", "  ~ Для каждой записи",
+            "  $ Канал\n    = Почта\n      Выдать\n    = Почта\n      Отменить",
+            "  $ Канал\n    =\n      Выдать\n    = Почта\n      Отменить",
+            "  !par Два дела\n    ветка:\n    ветка:\n      Ответить",
+            "  !timre 3 секунды", "  ^", "  !ctrl Начать\n  Действие",
+            "  Завершить\n  > Затерянный комментарий", "  Принять. ", "Отправить",
+            "  Если готово, отправить", "  Отправить?", "  ```dsl", "  > Только примечание",
+            "  ? А и Б?\n    да:\n      Отправить\n    нет:\n      Отложить",
+        ):
+            with self.subTest(s_bad=s_bad):
+                o_report = self.o_run("# Проверка\n" + s_bad, i_code=1)
+                self.assertFalse(o_report["b_Ok"])
+                self.assertIn("строка", o_report["o_Error"]["s_Message"])
+                self.assertEqual(b"previous", self.o_dest.read_bytes())
+                self.assertEqual([self.o_src, self.o_dest], sorted(self.o_dir.iterdir()))
+
+    def test_build_templates_and_fixtures(self):
+        for o_file in sorted((o_root / "templates").glob("*.dsl")) + sorted(
+                (o_root / "tests/fixtures").glob("*.dsl")):
+            with self.subTest(s_file=o_file.name):
+                s_source = o_file.read_text(encoding="utf-8")
+                o_report = self.o_run(s_source)
+                self.assertTrue(o_report["b_Ok"])
+                self.assertEqual("skipped", o_report["s_Engine"])
+                self.assertEqual(s_source.rstrip("\n"), o_report["s_Readback"])
+                o_doc = json.loads(self.o_dest.read_text(encoding="utf-8"))
+                self.assertEqual([], check_drakon(o_doc)[0])
+
+    def test_order_contract_rejects_swapped_outcomes(self):
+        o_order = o_root / "templates/order.dsl"
+        s_source = o_order.read_text(encoding="utf-8")
+        a_flags = ["--expect", str(o_order.with_suffix(".paths.json"))]
+        self.o_run(s_source, *a_flags)
+        o_bytes = self.o_dest.read_bytes()
+        s_mutant = s_source.replace("Собрать заказ", "Отказать").replace(
+            "Сообщить об отсутствии", "Собрать заказ").replace("Отказать", "Сообщить об отсутствии")
+        self.assertNotEqual(s_source, s_mutant)
+        self.assertEqual([], check_drakon(o_diagram_create(s_mutant))[0])
+        o_report = self.o_run(s_mutant, *a_flags, i_code=1)
+        self.assertEqual("PATH", o_report["o_Error"]["s_Code"])
+        self.assertEqual(o_bytes, self.o_dest.read_bytes())
 
 
 if __name__ == "__main__":

@@ -97,7 +97,7 @@ flowchart LR
 |---|---|
 | **[agent-token-budget](agent-token-budget/SKILL.md)** | Расход токенов в сессиях агента: размер промпта, рост контекста, вывод инструментов, сжатие истории, выбор модели и лимиты шлюза. Превращает «почему кончаются кредиты» в бюджет с измеренной причиной. |
 | **[ru-psychoagent](ru-psychoagent/SKILL.md)** | Принципы архитектуры ИИ-агентов из отечественной психологической школы — Лурия, Выготский, Бернштейн, Бахтин: внутренняя речь, сенсомоторные петли, смыслообразование. |
-| **[drakonhub](drakonhub/SKILL.md)** | Превращает обычный текст в файл JSON с диаграммой ДРАКОН (`.drakon`) и структурированные ментальные карты (`.graf`): точная JSON-схема, семантика иконок, правила языка, валидатор и шаблоны. Просмотр — [DrakonHub](https://drakonhub.com/) Степана Митькина. |
+| **[drakonhub](drakonhub/SKILL.md)** | Преобразует текст в схему ДРАКОН. Сверяет шаги и исходы с требованиями, проверяет граф, рендер и генерацию псевдокода в DrakonHub. Читает карты .graf. |
 | **[drakon-silhouette](drakon-silhouette/SKILL.md)** | Быстрый силуэт ДРАКОН по коду: найти конечный автомат управления по Шалыто — управляющие состояния и переходы — и отбросить вычислительные состояния. Компактный DSL `.sil`, компилятор на чистом Python, без headless-движка. |
 | **[drakon-4-code](drakon-4-code/SKILL.md)** | Сохраняет и переиспользует опыт создания DRAKON-схем как источника истины для генерации кода на любом языке: сгенерированные артефакты, приёмочные тесты и мутационные проверки. |
 | **[browser-background](browser-background/SKILL.md)** | Фоновая автоматизация браузера через `orca computer`: никогда `--restore-window`, по возможности `--no-screenshot`, фокус по индексам из `get-app-state` — окно не перехватывает ввод. |
@@ -109,6 +109,12 @@ flowchart LR
 ## 🐉 drakonhub под микроскопом
 
 Два скилла с исполняемым инструментарием. [`drakonhub`](drakonhub/SKILL.md) превращает обычный текст в диаграмму ДРАКОН (`.drakon`) и ментальные карты (`.graf`): полные правила, DSL, валидатор, рендер, шаблоны и медленная проверка настоящим движком. [`drakon-silhouette`](drakon-silhouette/SKILL.md) — быстрый путь: выделить конечный автомат управления по Шалыто из кода и нарисовать только состояния и переходы за ~20 мс на чистом Python. Для просмотра — [DrakonHub](https://drakonhub.com/) Степана Митькина.
+
+Пример проверенной сборки заказа из каталога `drakonhub`. Добавьте `--engine` для проверки в Chromium.
+
+```sh
+python3 scripts/drakon_build.py templates/order.dsl order.drakon --expect templates/order.paths.json
+```
 
 ---
 
@@ -147,10 +153,10 @@ claude-skills/
 ├── drakonhub/
 │   ├── SKILL.md
 │   ├── reference/{file-format,engine-rules,code-generator}.md
-│   ├── scripts/{drakon_format,drakon_tool,drakon_dsl,drakon_render,drakon_try}.py
+│   ├── scripts/{drakon_build,drakon_contract,drakon_format,drakon_tool,drakon_dsl,drakon_render,drakon_try}.py
 │   ├── scripts/{sequence_format,state_format}.py
 │   └── templates/{minimal,choice-and-loop,silhouette,select,parallel-and-timer}.drakon
-│                  {workout,parallel-and-timer}.dsl {mind-map.graf,silhouette.mmd}
+│                  {workout,parallel-and-timer,order,packing,retry,routing}.dsl {mind-map.graf,silhouette.mmd}
 │                  {oauth2-flow.seq,order-state.sm}
 ├── drakon-silhouette/
 │   ├── SKILL.md
