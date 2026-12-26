@@ -112,7 +112,41 @@ VPN остаётся включённым: `utun*` по-прежнему default
 через `en1`.
 
 ⚠️ Такие маршруты живут до перезагрузки/переподключения сети. Для постоянства
-прописывайте их в `launchd`- агент, `pf.conf` или сетевой скрипт ОС.
+прописывайте их в `launchd`- агенте, `pf.conf` или сетевой скрипт ОС.
+
+### Сделать маршрутPersistent через launchd-агент
+
+Самый ненавязчивый способ — создать `launchd` агент, который будет
+автоматически восстанавливать маршрут при переподключении VPN или
+перезагрузке системы. Создайте файл `~/Library/LaunchAgents/ru.<domain>.bypass-vpn.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key> <string>ru.lars-bypass-vpn</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>bash</string>
+    <string>-c</string>
+    <string>route -n add -host 109.95.210.216 192.168.1.1 2>/dev/null || true</string>
+  </array>
+  <key>RunAtLoad</key> <true/>
+  <key>StartInterval</key> <integer>300</integer>
+</dict>
+</plist>
+```
+
+Загрузите агент:
+```sh
+launchctl load ~/Library/LaunchAgents/ru.lars-bypass-vpn.plist
+```
+
+> **Важно**: маршрут прописывается через `route -n add -host` к IP-адресу,
+> а не через доменное имя. Сначала резолвите домен (`dig +short`), затем
+> добавляйте маршрут. Agent проверяет каждые 300 сек (StartInterval), чтобы
+> маршрут не исчез после сети.
 
 ## Шаг 5. Переключить клиент на рабочий порт
 
