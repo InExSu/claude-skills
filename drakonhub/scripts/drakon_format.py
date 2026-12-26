@@ -14,6 +14,9 @@
   * loopbegin/loopend — скобки цикла; явное ребро назад — только arrow-loop.
   * comment висит на узле (comment.one), в поток не входит.
   * duration живёт в action.side; callout и header — вне потока.
+  * только нативные типы иконок и нативные поля: самодельные поля
+    (s_Join, a_Cases, s_Finally, s_Note и т.п.) не допускаются —
+    они не переносятся в DrakonHub и ломают импорт схемы.
 """
 
 import json
@@ -35,6 +38,31 @@ ICON_TYPES = {
     # служебные и mind-map
     "params", "drakon-image", "idea", "ridea", "conclusion",
 }
+
+# Нативные поля иконок. Любое другое поле (s_Join, a_Cases, s_Finally,
+# s_Note, ret и т.п.) не переносится редактором DrakonHub и запрещено.
+NODE_FIELDS = {kind: {"type", "style"} for kind in ICON_TYPES}
+for _kind in ("action", "insertion", "address", "simpleinput", "simpleoutput",
+              "input", "output", "shelf", "process", "timer", "pause",
+              "ctrlstart", "ctrlend", "arrow-loop", "comment",
+              "loopbegin", "loopend", "parbegin", "parend", "junction"):
+    NODE_FIELDS[_kind].update(("content", "one"))
+NODE_FIELDS["action"].add("side")
+NODE_FIELDS["question"].update(("content", "flag1", "one", "two"))
+NODE_FIELDS["select"].update(("content", "one"))
+NODE_FIELDS["case"].update(("content", "one", "two"))
+NODE_FIELDS["parbegin"].add("two")
+NODE_FIELDS["junction"].add("two")
+NODE_FIELDS["branch"].update(("content", "branchId", "one"))
+NODE_FIELDS["header"].add("content")
+NODE_FIELDS["end"].add("content")
+NODE_FIELDS["duration"].add("content")
+NODE_FIELDS["callout"].update(("content", "left", "top", "width", "height",
+                               "px", "py", "zIndex"))
+for _kind in ("params", "drakon-image", "idea", "ridea", "conclusion"):
+    NODE_FIELDS[_kind].add("content")
+
+ROOT_FIELDS = {"type", "items", "style", "name"}
 
 # Поля-ссылки на другие узлы (обязательные). "side" — опциональная ссылка action.
 LINK_FIELDS = {
@@ -212,6 +240,10 @@ def check_drakon(doc, label="диаграмма"):
     if not items:
         return errors + ["%s: пустые или отсутствующие items" % label], remarks
 
+    for field in doc:
+        if field not in ROOT_FIELDS:
+            errors.append("%s: неизвестное поле корня %r" % (label, field))
+
     style = doc.get("style", "")
     if not isinstance(style, str):
         errors.append("%s: style должен быть строкой" % label)
@@ -231,6 +263,10 @@ def check_drakon(doc, label="диаграмма"):
         if not isinstance(kind, str) or kind not in ICON_TYPES:
             errors.append("%s: узел %s: неизвестный тип %r" % (label, node_id, kind))
             continue
+        for field in node:
+            if field not in NODE_FIELDS[kind]:
+                errors.append("%s: узел %s (%s): неизвестное поле %r"
+                              % (label, node_id, kind, field))
         content = node.get("content", "")
         if not isinstance(content, str):
             errors.append("%s: узел %s: content должен быть строкой" % (label, node_id))
@@ -374,6 +410,33 @@ def check_drakon(doc, label="диаграмма"):
         for node_id in flow_ids:
             if node_id not in can_finish:
                 errors.append("%s: из узла %s нет пути в end" % (label, node_id))
+
+    # end только в последней ветке: ранняя ветка в end ломает connectBranch
+    # движка (head.right is busy). Хвост ранней ветки уходит вправо, на branch.
+    if end_id is not None and len(branches) > 1:
+        ordered = sorted(branches, key=lambda pair: pair[1].get("branchId", 0))
+        for branch_node_id, branch_node in ordered[:-1]:
+            seen = set()
+            stack = [branch_node.get("one")]
+            while stack:
+                current = stack.pop()
+                if not isinstance(current, str) or current not in items or current in seen:
+                    continue
+                seen.add(current)
+                if items[current].get("type") == "branch":
+                    continue
+                if current == end_id:
+                    errors.append("%s: ветка %s ведёт в end раньше последней ветки"
+                                  % (label, branch_node_id))
+                    break
+                stack.extend(flow_successors(items, current))
+
+    for node_id, node in items.items():
+        if isinstance(node, dict) and node.get("type") == "question":
+            target = node.get("one")
+            if isinstance(target, str) and items.get(target, {}).get("type") == "branch":
+                remarks.append("%s: вопрос %s: one ведёт на ветку — проверьте render"
+                               % (label, node_id))
 
     # циклы допустимы только через явные линейные иконки:
     # arrow-loop (переход), loopbegin/loopend (скобки цикла)
