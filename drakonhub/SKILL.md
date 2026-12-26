@@ -113,6 +113,9 @@ python3 scripts/drakon_run.py check templates/silhouette.drakon templates/silhou
 в копии схемы даёт контрпример. Для повтора передай `counterexample.input`
 в отдельном файле команде `drakon_run.py run схема.drakon модель.json вход.json`.
 
+[Пример с двумя уровнями параллельности](examples/dispatch/README.md) показывает,
+как обнаружить преждевременное чтение результата другой линии и повторить сбой.
+
 ## Как выбрать конструкцию
 
 | Слова из текста | Как записать |
