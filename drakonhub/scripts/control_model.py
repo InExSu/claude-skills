@@ -46,6 +46,8 @@ def explore(initial, successors, terminal, invariant, limit=10000, *, collect_te
     safe means all reachable states passed invariant and every maximal path
     reaches a terminal in this finite graph. A reachable cycle is reported
     separately even if an exit is also possible (no fairness assumption).
+    collect_terminal_traces adds one shortest replay witness per terminal
+    configuration; the default report remains unchanged.
     """
     if type(limit) is not int or limit < 1:
         raise ValueError('limit must be positive')

@@ -148,6 +148,7 @@ class Composition:
 
     def child_witness(self,frame,args,child_args,schedule):
         witness=self.group.replay(child_args,schedule)
+        witness['parent_waiting']=deepcopy({k:frame[k] for k in ('mode','data','results','events')})
         states=[self.group.initial(child_args)]+[step['after'] for step in witness['steps']]
         seen={};cycle_at=None
         for i,state in enumerate(states):
@@ -212,6 +213,7 @@ class Composition:
         for args in a_inputs_get(self.domains):
             if runs>=max_runs:return summary('incomplete',limit='max-runs')
             runs+=1;frame=self.parent_initial(args)
+            current=frame;current_schedule=None;current_child=None
             try:
                 phase=self.drive(frame,args,budget)
                 if phase['status']!='group':
@@ -230,16 +232,18 @@ class Composition:
                         frame['events'].extend(child['state']['events'])
                         return summary(failure['status'],counterexample=self.route(frame,args,failure,report['trace'],child))
                     return summary('incomplete',limit='max-work',prefix=self.route(frame,args,dict(status='incomplete',limit='max-work')))
+                require(len(report['outcomes'])==len(report['terminal_traces']),'Missing terminal witness')
                 for terminal,schedule in zip(report['outcomes'],report['terminal_traces']):
-                    branch=deepcopy(frame)
+                    branch=deepcopy(frame);current=branch;current_schedule=schedule;current_child=None
                     child,child_status=self.child_witness(branch,args,child_args,schedule)
                     require(child_status['status']=='ok' and child['state']==terminal,'Terminal witness differs from exploration')
+                    current_child=child
                     result=self.resume(branch,args,child,budget)
                     route=self.route(branch,args,result,schedule,child)
                     if result['status']!='ok':return summary(result['status'],counterexample=route)
                     accept(route)
             except Exhausted:
-                return summary('incomplete',limit='max-work',prefix=self.route(frame,args,dict(status='incomplete',limit='max-work')))
+                return summary('incomplete',limit='max-work',prefix=self.route(current,args,dict(status='incomplete',limit='max-work'),current_schedule,current_child))
         return summary('safe',examples=examples)
 
 
