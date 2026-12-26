@@ -12,6 +12,14 @@ from drakon_hierarchy import Machine, TYPES, GOTO, RETURN, require, object_field
 from drakon_model import a_domain_get, a_inputs_get, b_boolean_check, m_value_get, o_json_load, v_expression_validate, v_fields_check
 
 
+def references_events(expression):
+    if isinstance(expression,str):
+        return expression=='$events'
+    if not isinstance(expression,list) or not expression or expression[0]=='lit':
+        return False
+    return any(references_events(arg) for arg in expression[1:])
+
+
 class ConcurrentGroup:
     def __init__(self, path):
         path = Path(path).resolve()
@@ -27,6 +35,14 @@ class ConcurrentGroup:
         for m in self.machines.values():
             m.validate_reachability()
             require(not m.calls, f'{m.name}: nested calls are unsupported inside concurrent group')
+            # Observation history belongs to verification, not an implicit
+            # cross-machine messaging channel. Communication uses typed shared
+            # inputs and explicitly bound resultReads only.
+            executable=list(m.outputs.values())
+            for rule in m.rules.values():
+                executable.extend(rule.get('set',{}).values())
+                if 'test' in rule: executable.append(rule['test'])
+            require(not any(references_events(e) for e in executable), f'{m.name}: executable rules cannot read the event history')
         self.domains = object_field(spec,'domains')
         self.shared = object_field(spec,'shared')
         self.bindings = object_field(spec,'bindings')
@@ -169,6 +185,7 @@ class ConcurrentGroup:
     def replay(self,args,trace):
         state=self.initial(args);detail=[]
         for label in trace:
+            require(self.property_failure(state,args) is None,'Cannot continue replay after a violation')
             require(isinstance(label,str) and ':' in label,'Invalid transition ID')
             name,mode=label.split(':',1)
             require(name in self.machines and state['control'][name]==mode,'Disabled transition: '+label)

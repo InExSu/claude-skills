@@ -1,33 +1,112 @@
-# Control/data separation (proposed interpreter contract)
+# Управляющие состояния и вычислительные данные
 
-Apply the automata-based design principle: control state identifies the current mode of behavior; computational state stores domain values. Do not encode a mode implicitly as a combination of flags or counters when it changes the set of legal transitions.
+Автоматный подход А. А. Шалыто: управляющее состояние задаёт допустимое
+поведение, вычислительные данные хранят значения предметной области.
+Не заменяй режим комбинацией флагов или счётчиков. См. основную
+[иерархию автоматов](hierarchy.md): проектировать ответственность,
+входы, результаты и отдельные схемы; последовательный вызов вкладывается
+в родителя. Этот профиль добавляет **конечную параллельную группу**,
+не заменяя иерархический интерпретатор или прежние параллельные линии
+внутри одной схемы.
 
-## Design procedure for agents
+## Процедура проектирования
 
-1. Extract events, control modes, data variables, guards, actions, and observable outcomes from prose. Record ambiguities explicitly.
-2. Define initial and terminal control modes and a typed data schema separately.
-3. For each transition specify source mode, event, pure guard over a snapshot, action, target mode. Reject ambiguous enabled transitions unless explicit nondeterminism is intended.
-4. Keep control mode writes exclusive to the transition engine. Actions update declared data only. Guards have no side effects.
-5. Represent concurrent automata by a vector of local modes, not a manually flattened Cartesian product. Declare shared data, ownership, atomic action boundaries and synchronization explicitly.
-6. Generate tests from the model, including negative cases and intentionally mutated guards/actions. Preserve the original prose and traceability to requirements.
+1. Из текста выпиши независимые наблюдаемые требования и исходы, затем
+   распределение ответственности, управляющие состояния и вычислительные
+   данные, операции, guards и эффекты. Не строй вручную произведение режимов.
+2. По одной канонической DSL и `.drakon` на автомат. Формат схемы и
+   `.model.json` наследуется из [hierarchy.md](hierarchy.md): состояние,
+   отдельный диспетчер, реальные рёбра `one/two/flag1`; только `Переход:`
+   меняет режим текущей машины, `Итог:` публикует именованный результат.
+3. Общие данные объяви с одним владельцем и типизированными read-only
+   входами читателей; результаты тоже передаются только по объявленному
+   контракту. Ни одна машина не пишет чужой режим или чужой data slot.
+   Не превращай журнал событий в скрытый управляющий канал.
+4. Объяви атомарность: один законченный обработчик локального состояния
+   (от диспетчера до перехода/итога) — один переход планировщика. Guard
+   чистый, общие значения фиксируются на входе, локальные вычисления
+   выполняются в рабочей копии. При ошибке никакая часть шага не сохраняется.
+5. Независимо сформулируй инварианты и свойства завершения; проверяй
+   все допустимые планировки, контрпримеры и пределы. Не выдавай проверку
+   ограниченной модели за транзакционность реальных сервисов.
 
-## Interpreter acceptance criteria
+## Формат concurrent group v1
 
-- Configuration identity includes control vector, data, pending events and all execution-relevant synchronization state; never deduplicate solely by control mode.
-- A transition evaluates its guard and commits its declared data changes and target mode atomically in the abstract model. Failed actions must not partially commit.
-- Report terminal success, terminal failure, deadlock, and bounded/incomplete exploration separately. A bound is not proof of termination.
-- Explore all enabled interleavings under the declared atomicity model. Replay must identify the automaton and transition and reject disabled steps.
-- Check invariants initially and after each committed transition. Report counterexample traces with control and data snapshots.
-- Preserve existing DSL semantics until a versioned extension and regression tests are available.
+В каталоге лежит один `group.json`, по одному комплекту
+`name.dsl/name.drakon/name.model.json` для каждого имени. Общий
+валидатор #14 (`Machine`) проверяет нативные графы, DSL/JSON совпадение,
+состояния и типы. Движок читает те же фактические рёбра.
+Отдельный группы контракт не содержит второго графа переходов.
 
-## Example: order fulfillment
+| Поле | Значение |
+|---|---|
+| version | 1 |
+| coordinator, workers | Имя родителя и 2..8 отдельных работников |
+| domains | Конечные входные области из модели DrakonHub |
+| shared | alias → {owner, slot}; slot — существующий local data владельца, тип из начального значения |
+| bindings | Для каждой машины и каждого её input: {input: имя домена} или {shared: alias}. Первый неизменяем в прогоне, второй read-only снимок общего значения на входе очередного обработчика |
+| resultReads | machine → объявления имён доступных результатов других машин; опубликованный результат неизменяем и имеет {outcome,data} |
+| waitModes | machine → режимы явного ожидания; только полностью неизменяющий конфигурацию self-transition подавляется как ожидание. Необъявленные no-op циклы остаются рёбрами |
+| invariants, post | Независимые именованные свойства группы над $control, $data, $shared, $results, $events, $input. Обязательны оба поля |
 
-Control modes: order = NEW, ACTIVE, SHIPPED, CANCELLED; payment = PENDING, PAID, FAILED; stock = PENDING, RESERVED, REJECTED.
-Data: quantity, available, attempts, payment_reference.
-Payment and stock can proceed independently. Shipping is enabled only when payment is PAID and stock is RESERVED. A rejection triggers cancellation and any required compensation; cancellation is not complete until compensation completes (model a separate CANCELLING mode).
-Invariants: available >= 0; SHIPPED implies PAID and RESERVED; cancellation never leaves an uncompensated reservation or charge at terminal completion.
-Test both completion orders, failure during either branch, retries at their bounds, duplicate events, and premature shipping. A mutated shipping guard must yield a replayable counterexample.
+Модель машины не может выполнять `set` входов, чужих slots, mode или
+results. В правилах вычисления и выходов нет доступа к `$events`, поэтому
+обмен идёт через явно объявленные bindings и resultReads. Инварианты
+локальной машины проверяются во всех состояниях; её post является
+**устойчивым свойством завершённой машины**: проверяется при публикации
+итога и на последующих состояниях группы. Если нужно одноразовое
+свойство, моделируй наблюдаемый факт завершения в её локальных данных.
+Вложенные вызовы внутри этой параллельной группы отклоняются явно, а не
+сериализуются. Нет внутренних параллельных fork-узлов, очередей событий,
+реальных таймеров или асинхронных прерываний.
 
-## Implementation sequence
+## Конфигурация, перебор и replay
 
-This document is a proposal, not a claim of implemented behavior. Next: inspect existing interpreter and state format, add a backward-compatible executable transition model, integrate run/explore/check/replay, then add nested automata and deadlock diagnostics. Update SKILL.md only with verified capabilities and clearly marked design guidance.
+Конфигурация состоит из вектора control, раздельных data, выведенных
+shared, опубликованных results и журнала модельных events; входы
+фиксированы на конкретный прогон. В очереди BFS дедупликация по всей
+JSON-конфигурации, не только по режимам. Каждый enabled обработчик
+каждой машины образует ровно одно атомарное ребро; закончившая машина
+больше не планируется. Все три машины начинают в своих initialMode,
+родитель ждёт именованных результатов работников и завершается по
+собственной схеме. Все максимальные пути должны завершиться.
+
+- **safe**: в исследованном конечном графе нет нарушения, deadlock или
+  достижимого цикла, пределы не исчерпаны. Это доказывает свойства только
+  конечной модели в объявленной атомарности и конечных доменах.
+- **violation**: кратчайший путь BFS к нарушению свойства с полным
+  состоянием и названием свойства.
+- **deadlock**: незавершённая конфигурация без enabled переходов.
+- **cycle**: воспроизводимый путь и петля к уже встречавшейся полной
+  конфигурации, даже если есть выход из цикла. Без предположения о
+  fairness это не доказательство терминации.
+- **incomplete**: предел входов/конфигураций; не считать успешной проверкой.
+  Если найден конкретный цикл/нарушение до исчерпания бюджета, он остаётся
+  контрпримером; у цикла указывается наличие обрезанного поиска.
+
+Число outcomes — число различных конечных конфигураций, **не** число
+расписаний: одинаковое по всему исполнительно значимому состоянию
+будущее исследуется один раз. Внешние эффекты в модели только условные
+события, не данные настоящей платёжной системы.
+
+Из `drakonhub`:
+
+```sh
+python3 scripts/drakon_concurrent.py validate examples/concurrent-order/group.json
+python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json
+python3 scripts/drakon_concurrent.py check examples/concurrent-order/group.json --max-runs 1 --max-configs 100
+python3 scripts/drakon_concurrent.py replay examples/concurrent-order/group.json counterexample.json
+```
+
+Replay принимает объект `{input,trace}` или весь ошибочный отчёт.
+Transition ID — `actor:mode`; выключенный шаг или неверный режим
+отклоняется. Повтор содержит реальный ID иконки, ответ вопроса,
+цель перехода, до/после для всей конфигурации. Коды выхода 0 safe/validate/replay;
+1 violation/deadlock/cycle; 2 ошибка структуры/вычисления; 3 incomplete.
+Replay с восстановленным violation сам по себе успешно воспроизведён.
+
+[Пример заказа](../examples/concurrent-order/README.md) проверяет оба
+порядка завершения работников и необходимость компенсации. Не смешивай
+этот узкий профиль со свободным вложением параллельных процессов:
+проектирование общей асинхронной модели требует отдельного протокола
+запуска/отмены/барьеров и проверок.

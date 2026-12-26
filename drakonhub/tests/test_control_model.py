@@ -30,6 +30,20 @@ class ControlTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             replay(initial, edges, ['ship'])
 
+    def test_cycle_with_possible_exit_is_not_termination(self):
+        def steps(s):
+            if s["mode"]=="A":
+                yield "ab",{"mode":"B"}
+                yield "exit",{"mode":"DONE"}
+            elif s["mode"]=="B":
+                yield "ba",{"mode":"A"}
+        initial={"mode":"A"}
+        result=explore(initial,steps,lambda s:s["mode"]=="DONE",lambda s:True)
+        self.assertEqual(result["status"],"cycle")
+        self.assertEqual(replay(initial,steps,result["trace"]),result["state"])
+        self.assertEqual(replay(initial,steps,result["trace"][:result["cycle_start"]]),result["state"])
+        self.assertEqual(result["trace"],["ab","ba"])
+
 
 if __name__ == '__main__':
     unittest.main()
