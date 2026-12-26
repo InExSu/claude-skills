@@ -151,6 +151,56 @@ def flow_target(items, node_id):
 # check: структурная проверка диаграммы
 # --------------------------------------------------------------------------
 
+def s_loop_end_find(o_items, s_id):
+    """Спускаемся по основной вертикали с учётом вложенных пар."""
+    o_seen = set()
+    i_depth = 0
+    while s_id in o_items and s_id not in o_seen:
+        o_seen.add(s_id)
+        s_kind = o_items[s_id]["type"]
+        if s_kind == "loopbegin":
+            i_depth += 1
+        elif s_kind == "loopend":
+            i_depth -= 1
+            if not i_depth:
+                return s_id
+        elif s_kind == "branch":
+            break
+        s_id = o_items[s_id].get("one", "")
+    return ""
+
+
+def a_loops_validate(o_items, a_entries, s_label):
+    """Стек ожидаемых loopend на входе в узел одинаков для всех путей."""
+    o_seen, o_owners = {}, {}
+    a_todo = [(s_id, ()) for s_id in a_entries]
+    while a_todo:
+        s_id, a_stack = a_todo.pop()
+        # Нативный break допустим ровно в точку сразу после loopend.
+        if a_stack and s_id == o_items[a_stack[-1]]["one"]:
+            a_stack = a_stack[:-1]
+        if s_id in o_seen:
+            if o_seen[s_id] != a_stack:
+                return [f"{s_label}: узел {s_id}: путь обходит границу цикла loopbegin/loopend"]
+            continue
+        o_seen[s_id] = a_stack
+        s_kind = o_items[s_id]["type"]
+        if s_kind == "loopbegin":
+            s_end = s_loop_end_find(o_items, s_id)
+            if not s_end or s_end in o_owners:
+                return [f"{s_label}: у loopbegin {s_id} нет собственной пары loopend"]
+            o_owners[s_end] = s_id
+            a_stack += (s_end,)
+        elif s_kind == "loopend":
+            if not a_stack or a_stack[-1] != s_id:
+                return [f"{s_label}: loopend {s_id} без парного loopbegin"]
+            a_stack = a_stack[:-1]
+        elif a_stack and s_kind in ("branch", "end"):
+            return [f"{s_label}: переход к {s_id} обходит loopend {a_stack[-1]}"]
+        a_todo.extend((s_next, a_stack) for s_next in flow_successors(o_items, s_id))
+    return []
+
+
 def check_drakon(doc, label="диаграмма"):
     """Вернуть (errors, remarks) — списки строк."""
     errors, remarks = [], []
@@ -178,16 +228,27 @@ def check_drakon(doc, label="диаграмма"):
             errors.append("%s: узел %s не объект" % (label, node_id))
             continue
         kind = node.get("type")
-        if kind not in ICON_TYPES:
+        if not isinstance(kind, str) or kind not in ICON_TYPES:
             errors.append("%s: узел %s: неизвестный тип %r" % (label, node_id, kind))
             continue
         content = node.get("content", "")
         if not isinstance(content, str):
             errors.append("%s: узел %s: content должен быть строкой" % (label, node_id))
+        elif kind in ("loopbegin", "question", "select") and not content.strip():
+            errors.append("%s: узел %s (%s): нужен текст" % (label, node_id, kind))
+        if kind == "question" and (type(node.get("flag1")) is not int or node["flag1"] not in (0, 1)):
+            errors.append("%s: вопрос %s: flag1 должен быть 0 или 1" % (label, node_id))
+        if kind in SINK_TYPES and "one" in node:
+            errors.append("%s: узел %s (%s): лишнее one" % (label, node_id, kind))
+        if "two" in node and kind not in ("question", "case", "parbegin", "junction"):
+            errors.append("%s: узел %s (%s): лишнее two" % (label, node_id, kind))
         node_style = node.get("style", "")
         if not isinstance(node_style, str):
             errors.append("%s: узел %s: style должен быть строкой" % (label, node_id))
-        for field in LINK_FIELDS.get(kind, ()):
+        a_fields = LINK_FIELDS.get(kind, ())
+        if kind in ("case", "parbegin") and "two" in node:
+            a_fields += ("two",)
+        for field in a_fields:
             target = node.get(field)
             if target is None:
                 errors.append("%s: узел %s (%s): нет обязательного поля %s"
@@ -203,7 +264,7 @@ def check_drakon(doc, label="диаграмма"):
             elif not isinstance(side, str) or side not in items:
                 errors.append("%s: узел %s: side указывает на несуществующий узел %r"
                               % (label, node_id, side))
-            elif items[side].get("type") != "duration":
+            elif not isinstance(items[side], dict) or items[side].get("type") != "duration":
                 errors.append("%s: узел %s: side должен указывать на duration" % (label, node_id))
         if kind == "branch":
             branch_id = node.get("branchId")
@@ -238,6 +299,9 @@ def check_drakon(doc, label="диаграмма"):
         elif ids and ids[0] != 0:
             remarks.append("%s: силуэт без главной ветки 0 (нативный стиль редактора)" % label)
 
+    if errors:
+        return errors, remarks
+
     # select -> case, case -> case
     for node_id, node in items.items():
         if not isinstance(node, dict):
@@ -253,10 +317,16 @@ def check_drakon(doc, label="диаграмма"):
                 if items[nxt].get("type") != "case":
                     errors.append("%s: case %s: two должен вести на case" % (label, node_id))
 
+        if node.get("type") == "parbegin" and "two" in node:
+            if items[node["two"]]["type"] != "parbegin":
+                errors.append("%s: parbegin %s: two должен вести на parbegin" % (label, node_id))
+
     # duration обязан быть привязан ровно к одному action.side
     referenced = set()
     for node_id, node in items.items():
         if isinstance(node, dict) and node.get("type") == "action" and isinstance(node.get("side"), str):
+            if node["side"] in referenced:
+                errors.append("%s: duration %s привязан к двум действиям" % (label, node["side"]))
             referenced.add(node["side"])
     for node_id, node in items.items():
         if isinstance(node, dict) and node.get("type") == "duration" and node_id not in referenced:
@@ -344,6 +414,8 @@ def check_drakon(doc, label="диаграмма"):
     if bad_cycle:
         errors.append("%s: неструктурированный цикл без arrow-loop: %s"
                       % (label, " -> ".join(bad_cycle)))
+
+    errors.extend(a_loops_validate(items, entries, label))
 
     # --- языковые правила ДРАКОН ---
     for node_id, node in items.items():
@@ -467,6 +539,8 @@ def parse_dsl(text):
         body = expanded.strip()
         if body.startswith("#"):
             kind, content = "title", body[1:].strip()
+        elif body.startswith(">>"):
+            kind, content = "simpleoutput", body[2:].strip()
         elif body.startswith(">"):
             kind, content = "comment", body[1:].strip()
         elif body.startswith("*"):
@@ -485,8 +559,6 @@ def parse_dsl(text):
             kind, content = "duration", body[1:].strip()
         elif body.startswith("<<"):
             kind, content = "simpleinput", body[2:].strip()
-        elif body.startswith(">>"):
-            kind, content = "simpleoutput", body[2:].strip()
         elif body.startswith("+"):
             kind, content = "insertion", body[1:].strip()
         elif body.startswith("&"):
@@ -643,19 +715,14 @@ def build_diagram(roots):
     if branches:
         if any(n.kind not in ("branch", "callout", "comment") for n in top):
             raise DslError("верхний уровень: либо ветки @, либо общий поток без них")
-        pending = []
-        for node in top:
-            if node.kind == "comment":
-                pending.append(node)
-            elif node.kind == "branch":
-                entry = build_block(builder, node.children, end_id)
-                branch_id = builder.add("branch", branchId=0,
-                                        content=node.text, one=entry or end_id)
-                for comment in pending:
-                    builder.add("comment", content=comment.text, one=branch_id)
-                pending = []
-        for comment in pending:
-            builder.add("comment", content=comment.text, one=end_id)
+        # Каждая фаза получает уже построенное продолжение. Оба плеча
+        # вопроса, все варианты и выход из цикла ведут к одной цели.
+        s_next = end_id
+        for node in reversed(top):
+            if node.kind == "branch":
+                s_next = build_construct(builder, node, s_next)
+            elif node.kind == "comment":
+                builder.add("comment", content=node.text, one=s_next)
     else:
         implicit = Line("branch", "")
         implicit.children = [n for n in top if n.kind != "callout"]
@@ -669,31 +736,6 @@ def build_diagram(roots):
     for number, node_id in enumerate(reversed(branch_ids)):
         builder.items[node_id]["branchId"] = number
 
-    # Хвост ветки уходит вправо, в следующую ветку (правило 2): ветка не
-    # может кончаться в end, пока правее есть живая ветка, иначе движок
-    # падает (head.right is busy). Переадресуем только узлы, ведущие прямо
-    # в end и не лежащие на пути последней (финальной) ветки.
-    by_id = sorted((i for i in builder.items
-                    if builder.items[i]["type"] == "branch"),
-                   key=lambda i: builder.items[i]["branchId"])
-    if len(by_id) > 1:
-        last = by_id[-1]
-        on_last = set()
-        current = builder.items[last]["one"]
-        while current and current != end_id and current not in on_last:
-            on_last.add(current)
-            current = builder.items[current].get("one")
-        for index, node_id in enumerate(by_id[:-1]):
-            target = by_id[index + 1]
-            current = builder.items[node_id]["one"]
-            seen = set()
-            while current and current != end_id and current not in seen:
-                seen.add(current)
-                item = builder.items[current]
-                if item.get("one") == end_id and current not in on_last:
-                    item["one"] = target
-                    break
-                current = item.get("one")
     return doc
 
 
@@ -893,7 +935,8 @@ class Serializer:
             if node is None:
                 return
             kind = node.get("type")
-            if kind == "end":
+            # Следующую верхнюю фазу напечатает внешний обход без отступа.
+            if kind == "end" or (kind == "branch" and stop is None and indent == 1):
                 return
             if kind in ("comment", "callout", "duration", "header"):
                 current = node.get("one")
@@ -920,7 +963,7 @@ class Serializer:
                         self.items[side].get("content", "")))
                 current = node.get("one")
             elif kind == "parbegin":
-                self.emit(indent, "!par " + escape_content(content))
+                self.emit(indent, ("!par " + escape_content(content)).rstrip())
                 # цепочка parbegin: ветки — их one; слияние — parend, куда ведут ветки
                 par_nodes, branches, tail = [], [], current
                 while isinstance(tail, str) and tail in self.items \
@@ -979,21 +1022,16 @@ class Serializer:
                         and case_id not in self.emitted:
                     self.emitted.add(case_id)
                     self.emit_comments(case_id, indent + 1)
-                    self.emit(indent + 1, "= " + escape_content(
-                        self.items[case_id].get("content", "")))
+                    self.emit(indent + 1, ("= " + escape_content(
+                        self.items[case_id].get("content", ""))).rstrip())
                     self.ser_subtree(self.items[case_id].get("one"), conv, indent + 2)
                     case_id = self.items[case_id].get("two")
                 current = conv
             elif kind == "loopbegin":
                 self.emit(indent, "~ " + escape_content(content))
-                # Точка слияния тела цикла — его loopend, а не ipdom:
-                # ipdom(loopbegin) — первый узел тела, он всегда исполняется.
-                conv, seen = current, set()
-                while isinstance(conv, str) and conv in self.items and conv not in seen:
-                    seen.add(conv)
-                    if self.items[conv].get("type") == "loopend":
-                        break
-                    conv = self.items[conv].get("one")
+                conv = s_loop_end_find(self.items, current)
+                if not conv:
+                    raise DslError("у loopbegin %s нет парного loopend" % current)
                 self.ser_subtree(node.get("one"), conv, indent + 1)
                 current = conv
             else:
