@@ -24,7 +24,7 @@ function applyData(s,name,changes) {
 export function initial(args) {
     checkJson(args);
     if(args===null||typeof args!=='object'||Array.isArray(args)||
-        !eq(Object.keys(args).sort(),SPEC.domainKeys))throw Error('Input keys must match domains');
+        Object.keys(args).length!==SPEC.domainKeys.length||!SPEC.domainKeys.every(k=>Object.hasOwn(args,k)))throw Error('Input keys must match domains');
     const s={control:{},data:{},results:{},events:[]};
     for(const name of SPEC.names){
         const m=read(SPEC.machines,name);
