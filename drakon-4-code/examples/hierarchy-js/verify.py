@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Independent acceptance, exact interpreter parity, mutations and drift."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE=Path(__file__).resolve().parent
+HUB=HERE.parents[2]/'drakonhub'
+COMPILER=HERE.parents[1]/'scripts'/'compile_hierarchy_js.py'
+EXAMPLE=HUB/'examples'/'hierarchy'
+sys.path.insert(0,str(HUB/'scripts'))
+from drakon_hierarchy import Hierarchy
+from drakon_format import build_diagram,parse_dsl,save_doc
+
+EXPECTED=[
+    ([], ['accepted','reserve','attempt','attempt','release','reject']),
+    ([True], ['accepted','reserve','attempt','paid','ship']),
+    ([False], ['accepted','reserve','attempt','attempt','release','reject']),
+    ([False,True], ['accepted','reserve','attempt','attempt','paid','ship']),
+    ([False,False], ['accepted','reserve','attempt','attempt','release','reject']),
+]
+
+
+class Verify(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        self.folder=Path(tmp.name)
+        self.source=self.folder/'source'
+        shutil.copytree(EXAMPLE,self.source)
+        self.manifest=self.source/'hierarchy.json'
+        self.output=self.folder/'generated'/'machines.mjs'
+        shutil.copy(HERE/'cli.mjs',self.folder/'cli.mjs')
+
+    def build(self,check=False):
+        return subprocess.run([sys.executable,str(COMPILER),str(self.manifest),str(self.output)]+(['--check'] if check else []),capture_output=True,text=True)
+
+    def generate(self):
+        result=self.build()
+        self.assertEqual(result.returncode,0,result.stderr)
+
+    def run_js(self,args,steps=1000):
+        a=subprocess.run(['node',str(self.folder/'cli.mjs'),str(steps)],input=json.dumps(args),capture_output=True,text=True)
+        result=json.loads(a.stdout)
+        self.assertEqual(a.returncode,{'ok':0,'counterexample':1,'incomplete':3,'error':2}[result['status']])
+        return result
+
+    def scheme(self,name,change):
+        p=self.source/(name+'.dsl');text=change(p.read_text())
+        p.write_text(text)
+        save_doc(build_diagram(parse_dsl(text)),self.source/(name+'.drakon'))
+
+    def model(self,name,change):
+        p=self.source/(name+'.model.json');m=json.loads(p.read_text());change(m);p.write_text(json.dumps(m,ensure_ascii=False))
+
+    def test_acceptance_exact_trace(self):
+        self.generate(); h=Hierarchy(self.manifest)
+        covered=set(); rows=0
+        for available in (False,True):
+            for responses,expected in EXPECTED:
+                args={'available':available,'responses':responses}
+                actual=self.run_js(args)
+                self.assertEqual(actual,h.run(args))
+                self.assertEqual(actual['status'],'ok')
+                want=expected if available else ['accepted','reject']
+                self.assertEqual(actual['events'],want)
+                self.assertEqual(actual['outcome'],'shipped' if want[-1]=='ship' else 'rejected')
+                trace=actual['trace'];rows+=len(trace)
+                for i,row in enumerate(trace):
+                    if row['kind']=='dispatch': covered.add((row['machine'],row['mode']))
+                    if row['kind']=='insertion':
+                        self.assertEqual(trace[i+1]['kind'],'enter')
+                        resumed=next(r for r in trace[i+1:] if r['path']==row['path'])
+                        self.assertEqual((resumed['kind'],resumed['mode']),('child_return',row['mode']))
+        self.assertEqual(len(covered),18)
+        print(f'10 independent CLI cases, {rows} full trace rows, 18/18 states')
+
+    def test_bounds(self):
+        self.generate();h=Hierarchy(self.manifest);args={'available':True,'responses':[False,True]}
+        for budget in (1,7,12,25,40):
+            self.assertEqual(self.run_js(args,budget),h.run(args,max_steps=budget))
+        self.assertEqual(self.run_js(args,1)['status'],'incomplete')
+        self.assertEqual(self.run_js(args,0)['status'],'error')
+
+    def test_actual_scheme_mutation(self):
+        self.generate()
+        args={'available':False,'responses':[]}
+        self.assertEqual(self.run_js(args)['events'],['accepted','reject'])
+        self.scheme('order',lambda s:s.replace('Переход: SHIP','Переход: TEMP').replace('Переход: REJECT','Переход: SHIP').replace('Переход: TEMP','Переход: REJECT'))
+        self.assertNotEqual(self.build(True).returncode,0)
+        self.generate()
+        result=self.run_js(args)
+        self.assertEqual(result,Hierarchy(self.manifest).run(args))
+        self.assertEqual(result['status'],'counterexample')
+        self.assertEqual(result['events'],['accepted','ship'])
+
+    def test_child_mutation(self):
+        self.model('stock',lambda m:m['rules']['Товар доступен?'].update(test=True))
+        self.generate();args={'available':False,'responses':[]}
+        actual=self.run_js(args)
+        self.assertEqual(actual,Hierarchy(self.manifest).run(args))
+        self.assertEqual((actual['status'],actual['machine']),('counterexample','stock'))
+
+    def test_post_property_failure(self):
+        self.model('payment', lambda m:m['post'].update({'false post':False}))
+        self.generate();args={'available':True,'responses':[True]}
+        self.assertEqual(self.run_js(args),Hierarchy(self.manifest).run(args))
+
+    def test_repeated_child_instances(self):
+        self.manifest.write_text(json.dumps({'version':1,'root':'order','machines':['order','payment'],'domains':{'responses':[[False,False]]}}))
+        self.scheme('order',lambda _: '# Два вызова\n  $ Управляющее состояние\n    = NEW\n      + first\n      Переход: SECOND\n    = SECOND\n      + second\n      Переход: DONE\n    = DONE\n      Итог: done\n')
+        def change(m):
+            m.clear();m.update(initialMode='NEW',inputs={'responses':'list'},calls={k:{'machine':'payment','args':{'responses':'$responses'}} for k in ('first','second')},outputs={k:['at',['at',['at','$results',k],'data'],'attempts'] for k in ('first','second')},post={'two pairs':['eq',['count','$events','attempt'],4]})
+        self.model('order',change);self.generate()
+        args={'responses':[False,False]}
+        actual=self.run_js(args)
+        self.assertEqual(actual,Hierarchy(self.manifest).run(args))
+        self.assertEqual(actual['data'],{'first':2,'second':2})
+        self.assertEqual(actual['events'],['attempt']*4)
+
+    def test_bad_input_and_model(self):
+        self.generate()
+        for args in ({'available':1,'responses':[]},{'available':True}, {'available':True,'responses':[], 'extra':0}):
+            self.assertEqual(self.run_js(args)['status'],'error')
+        self.model('payment',lambda m:m['rules']['Записать попытку']['set'].update(mode='PAID'))
+        self.assertNotEqual(self.build().returncode,0)
+
+    def test_native_drift_and_generated_drift(self):
+        self.generate()
+        expected=self.output.read_bytes()
+        self.assertEqual(expected,(HERE/'generated'/'machines.mjs').read_bytes())
+        self.assertEqual(self.build(True).returncode,0)
+        self.output.write_bytes(expected+b'\n// manual edit\n')
+        self.assertNotEqual(self.build(True).returncode,0)
+        self.generate();self.assertEqual(self.output.read_bytes(),expected)
+        p=self.source/'stock.drakon';doc=json.loads(p.read_text())
+        q=next(n for n in doc['items'].values() if n['type']=='question');q['flag1']=1-q['flag1']
+        p.write_text(json.dumps(doc))
+        self.assertNotEqual(self.build().returncode,0)
+        self.assertEqual(self.output.read_bytes(),expected)
+
+if __name__=='__main__':unittest.main(verbosity=2)
