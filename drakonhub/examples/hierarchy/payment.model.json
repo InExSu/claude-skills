@@ -1,0 +1,14 @@
+{
+  "initialMode": "NEW",
+  "inputs": {"responses": "list"},
+  "data": {"attempt": 0},
+  "rules": {
+    "Записать попытку": {"set": {"attempt": ["add", "$attempt", 1]}, "emit": "attempt"},
+    "Ответ успешен?": {"test": ["at", "$responses", ["sub", "$attempt", 1], false]},
+    "Остались попытки?": {"test": ["lt", "$attempt", 2]},
+    "Подтвердить платёж": {"emit": "paid"}
+  },
+  "outputs": {"attempts": "$attempt"},
+  "invariants": {"Не больше двух попыток": ["le", "$attempt", 2]},
+  "post": {"Возможен только один платёж": ["le", ["count", "$events", "paid"], 1]}
+}
