@@ -18,7 +18,8 @@ cd "$root"
 echo "→ скиллы, каталог README, ссылки"
 python3 .github/scripts/check_skills.py
 
-echo "→ шаблоны drakonhub"
+echo "→ регрессии и шаблоны drakonhub"
+python3 -m unittest discover -s drakonhub/tests
 for file in drakonhub/templates/*.drakon drakonhub/templates/*.graf \
             drakonhub/templates/*.seq drakonhub/templates/*.sm; do
   python3 drakonhub/scripts/drakon_tool.py check "$file" > /dev/null

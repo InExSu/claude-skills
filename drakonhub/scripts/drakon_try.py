@@ -7,6 +7,7 @@
 `drakon_canvas.js` и честно сообщает OK / HANG / ERROR.
 
 Usage:
+    python3 drakon_try.py check  <file.drakon> [ms]   # холст + генерация псевдокода
     python3 drakon_try.py render <file.drakon> [ms]   # построить холст
     python3 drakon_try.py        <file.drakon> [ms]   # то же, render по умолчанию
     python3 drakon_try.py stack  <file.drakon>        # стек места зависания
@@ -22,15 +23,14 @@ Usage:
 import json
 import os
 import shutil
-import signal
-import socket
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import subprocess
 import sys
-import time
+import threading
 
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".cache")
 REPO = os.path.abspath(os.path.join(CACHE, "drakonhub_desktop"))
-PORT = 8765
 # Где искать node-модуль playwright. Обычно это ~/node_modules (глобальная
 # установка) — путь задаётся переменной PLAYWRIGHT_MODULES.
 DEFAULT_NODE_MODULES = os.path.expanduser("~/node_modules")
@@ -52,7 +52,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.goto(process.env.URL, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   const diagram = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const work = p.evaluate(({ diagram }) => {
+  const work = p.evaluate(async ({ diagram, b_check }) => {
     const dc = window.drakon_canvas();
     const _common = window.dh2common();
     const _utils = window.utils();
@@ -69,14 +69,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const holder = document.createElement('div');
     document.body.appendChild(holder);
     holder.appendChild(w.render(1200, 800, {}));
-    return w.setDiagram('t1', JSON.parse(JSON.stringify(diagram)), undefined, true)
-      .then(() => ({ ok: true, nodes: Object.keys(w.visuals.nodes).length }));
-  }, { diagram })
-    .then(r => ({ status: 'OK', nodes: r.nodes }))
+    await w.setDiagram('t1', JSON.parse(JSON.stringify(diagram)), undefined, true);
+    const i_nodes = Object.keys(w.visuals.nodes).length;
+    if (!i_nodes) throw new Error('Пустой холст');
+    if (b_check) {
+      const s_name = diagram.name || 'diagram';
+      try {
+        const s_text = window.drakongen.toPseudocode(
+          JSON.stringify(diagram), s_name, s_name + '.drakon', 'ru');
+        if (!s_text || !s_text.trim()) throw new Error('Пустой псевдокод');
+      } catch (o_error) {
+        throw new Error('drakongen: ' + o_error.message + ' node=' + (o_error.nodeId || '?'));
+      }
+    }
+    return i_nodes;
+  }, { diagram, b_check: process.env.DRAKON_MODE === 'check' })
+    .then(i_nodes => ({ status: 'OK', nodes: i_nodes }))
     .catch(e => ({ status: 'ERROR', msg: String(e.message).slice(0, 300) }));
   const res = await Promise.race([work, sleep(TMO).then(() => ({ status: 'HANG' }))]);
   if (res.status === 'OK') {
-    console.log('OK\tnodes=' + res.nodes);
+    const s_status = process.env.DRAKON_MODE === 'check' ? '\tpseudocode=OK' : '';
+    console.log('OK\tnodes=' + res.nodes + s_status);
   } else if (res.status === 'HANG') {
     console.log('HANG');
   } else {
@@ -133,6 +146,7 @@ CHROME_REL_PATHS = (
     ("chrome-mac-x64", "Google Chrome for Testing.app", "Contents",
      "MacOS", "Google Chrome for Testing"),
     ("chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"),
+    ("chrome-linux64", "chrome"),
     ("chrome-linux", "chrome"),
     ("chrome-linux", "headless_shell"),
     ("chrome-win", "chrome.exe"),
@@ -141,11 +155,15 @@ CHROME_REL_PATHS = (
 
 def find_chrome():
     """Найти chromium в кэше Playwright (любая версия, macOS/Linux/Windows)."""
+    if os.environ.get("CHROME_BIN"):
+        return os.environ["CHROME_BIN"] if os.path.isfile(os.environ["CHROME_BIN"]) else None
     roots = [
         os.path.expanduser("~/.cache/ms-playwright"),
         os.path.expanduser("~/Library/Caches/ms-playwright"),
         os.path.expanduser("~/AppData/Local/ms-playwright"),
     ]
+    if os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
+        roots.insert(0, os.environ["PLAYWRIGHT_BROWSERS_PATH"])
     for root in roots:
         if not os.path.isdir(root):
             continue
@@ -159,9 +177,9 @@ def find_chrome():
     return None
 
 
-def port_busy(port):
-    with socket.socket() as s:
-        return s.connect_ex(("127.0.0.1", port)) == 0
+class LocalHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *a_args):
+        pass
 
 
 def ensure_repo():
@@ -182,7 +200,7 @@ def ensure_repo():
 def main():
     args = [a for a in sys.argv[1:]]
     mode = "render"
-    if args and args[0] in ("render", "stack"):
+    if args and args[0] in ("render", "check", "stack"):
         mode = args.pop(0)
     if not args:
         sys.exit(__doc__)
@@ -192,53 +210,46 @@ def main():
     if not os.path.isfile(path):
         sys.exit("нет файла: %s" % path)
     try:
-        json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as o_file:
+            json.load(o_file)
     except Exception as exc:
         sys.exit("невалидный JSON: %s" % exc)
 
     node_modules = os.environ.get("PLAYWRIGHT_MODULES", DEFAULT_NODE_MODULES)
     chrome = find_chrome()
     if not chrome:
-        sys.exit("не найден chromium в кэше Playwright (~/.cache/ms-playwright)")
+        sys.exit("не найден chromium в кэше Playwright (укажите CHROME_BIN)")
     if not os.path.isdir(node_modules):
         sys.exit("не найден node-модуль playwright: %s "
                  "(задайте PLAYWRIGHT_MODULES)" % node_modules)
 
-    repo = ensure_repo()
-    server = None
-    url = "http://127.0.0.1:%d/drakonhub.html" % PORT
-    if not port_busy(PORT):
-        server = subprocess.Popen(
-            [sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
-            cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(50):
-            if port_busy(PORT):
-                break
-            time.sleep(0.1)
-
-    script = RENDER_JS if mode == "render" else STACK_JS
-    js_path = os.path.join(CACHE, "drakon_try_%s.js" % mode)
-    with open(js_path, "w") as fh:
-        fh.write(script)
-
-    env = dict(os.environ,
-               CHROME_BIN=chrome,
-               PW=node_modules,
-               URL=url)
+    if not shutil.which("node"):
+        sys.exit("не найден node")
     try:
-        proc = subprocess.run(
-            ["node", js_path, path] + ([timeout] if mode == "render" else []),
-            capture_output=True, text=True, env=env, timeout=180)
-    except subprocess.TimeoutExpired:
-        print("HANG (процесс не отвечает)")
-        return 1
-    finally:
-        if server:
-            server.send_signal(signal.SIGTERM)
+        repo = ensure_repo()
+    except (OSError, subprocess.CalledProcessError) as o_exc:
+        sys.exit("не удалось получить drakonhub_desktop: %s" % o_exc)
+
+    # Отдельный порт на запуск. Не передаём диаграмму чужому серверу на 8765.
+    c_handler = partial(LocalHandler, directory=repo)
+    with ThreadingHTTPServer(("127.0.0.1", 0), c_handler) as o_server:
+        url = "http://127.0.0.1:%d/drakonhub.html" % o_server.server_port
+        threading.Thread(target=o_server.serve_forever, daemon=True).start()
+        env = dict(os.environ, CHROME_BIN=chrome, PW=node_modules, URL=url, DRAKON_MODE=mode)
+        script = STACK_JS if mode == "stack" else RENDER_JS
+        try:
+            proc = subprocess.run(
+                ["node", "-", path, timeout], input=script,
+                capture_output=True, text=True, env=env, timeout=180)
+        except subprocess.TimeoutExpired:
+            print("HANG (процесс не отвечает)")
+            return 1
+        finally:
+            o_server.shutdown()
 
     out = proc.stdout.strip()
     print(out if out else (proc.stderr.strip() or "нет вывода"))
-    if out.startswith("OK"):
+    if proc.returncode == 0 and out.startswith("OK\t"):
         return 0
     if out.startswith("HANG"):
         return 1
