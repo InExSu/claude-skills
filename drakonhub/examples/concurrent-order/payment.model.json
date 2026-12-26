@@ -1,0 +1,13 @@
+{
+  "initialMode": "ATTEMPT",
+  "inputs": {"responses": "list"},
+  "data": {"attempt": 0, "charged": false},
+  "rules": {
+    "Учесть попытку": {"set": {"attempt": ["add", "$attempt", 1]}, "emit": "attempt"},
+    "Платёж подтверждён?": {"test": ["at", "$responses", ["sub", "$attempt", 1], false]},
+    "Подтвердить списание": {"set": {"charged": true}, "emit": "paid"},
+    "Остались попытки?": {"test": ["lt", "$attempt", 2]}
+  },
+  "outputs": {"attempts": "$attempt", "charged": "$charged"},
+  "invariants": {"Не больше двух попыток": ["le", "$attempt", 2]}
+}

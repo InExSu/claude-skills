@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "root": "order",
+  "machines": ["order", "fulfillment", "stock", "payment"],
+  "domains": {"available": [false, true], "responses": [[], [true], [false], [false, true], [false, false]]}
+}

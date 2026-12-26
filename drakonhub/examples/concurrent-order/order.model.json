@@ -1,0 +1,18 @@
+{
+  "initialMode": "WAIT",
+  "inputs": {"reserved": "bool", "charged": "bool"},
+  "data": {"released": false, "refunded": false},
+  "rules": {
+    "Оба результата получены?": {"test": ["and", ["ne", ["at", "$results", "stock", null], null], ["ne", ["at", "$results", "payment", null], null]]},
+    "Подготовка успешна?": {"test": ["and", ["eq", ["at", ["at", "$results", "stock"], "outcome"], "reserved"], ["eq", ["at", ["at", "$results", "payment"], "outcome"], "paid"]]},
+    "Оформить доставку": {"emit": "ship"},
+    "Резерв существует?": {"test": "$reserved"},
+    "Снять резерв": {"set": {"released": true}, "emit": "release"},
+    "Пропустить снятие резерва": {},
+    "Списание существует?": {"test": "$charged"},
+    "Вернуть деньги": {"set": {"refunded": true}, "emit": "refund"},
+    "Пропустить возврат": {}
+  },
+  "invariants": {"Компенсация только существующего эффекта": ["and", ["or", ["not", "$released"], "$reserved"], ["or", ["not", "$refunded"], "$charged"]]},
+  "post": {"Отмена завершена только после компенсации": ["or", ["ne", "$mode", "CANCELLED"], ["and", ["eq", "$released", "$reserved"], ["eq", "$refunded", "$charged"]]]}
+}

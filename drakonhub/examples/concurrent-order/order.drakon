@@ -1,0 +1,166 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Управление заказом"
+        },
+        "3": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: SHIP",
+            "one": "1"
+        },
+        "4": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: COMPENSATE",
+            "one": "1"
+        },
+        "5": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Подготовка успешна?",
+            "one": "3",
+            "two": "4"
+        },
+        "6": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: WAIT",
+            "one": "1"
+        },
+        "7": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Оба результата получены?",
+            "one": "5",
+            "two": "6"
+        },
+        "8": {
+            "type": "case",
+            "style": "",
+            "content": "WAIT",
+            "one": "7",
+            "two": "11"
+        },
+        "9": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: SHIPPED",
+            "one": "1"
+        },
+        "10": {
+            "type": "action",
+            "style": "",
+            "content": "Оформить доставку",
+            "one": "9"
+        },
+        "11": {
+            "type": "case",
+            "style": "",
+            "content": "SHIP",
+            "one": "10",
+            "two": "19"
+        },
+        "12": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: CANCELLED",
+            "one": "1"
+        },
+        "13": {
+            "type": "action",
+            "style": "",
+            "content": "Вернуть деньги",
+            "one": "12"
+        },
+        "14": {
+            "type": "action",
+            "style": "",
+            "content": "Пропустить возврат",
+            "one": "12"
+        },
+        "15": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Списание существует?",
+            "one": "13",
+            "two": "14"
+        },
+        "16": {
+            "type": "action",
+            "style": "",
+            "content": "Снять резерв",
+            "one": "15"
+        },
+        "17": {
+            "type": "action",
+            "style": "",
+            "content": "Пропустить снятие резерва",
+            "one": "15"
+        },
+        "18": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Резерв существует?",
+            "one": "16",
+            "two": "17"
+        },
+        "19": {
+            "type": "case",
+            "style": "",
+            "content": "COMPENSATE",
+            "one": "18",
+            "two": "21"
+        },
+        "20": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: shipped",
+            "one": "1"
+        },
+        "21": {
+            "type": "case",
+            "style": "",
+            "content": "SHIPPED",
+            "one": "20",
+            "two": "23"
+        },
+        "22": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: cancelled",
+            "one": "1"
+        },
+        "23": {
+            "type": "case",
+            "style": "",
+            "content": "CANCELLED",
+            "one": "22"
+        },
+        "24": {
+            "type": "select",
+            "style": "",
+            "content": "Управляющее состояние",
+            "one": "8"
+        },
+        "25": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "24"
+        }
+    },
+    "style": "",
+    "name": "Управление заказом"
+}

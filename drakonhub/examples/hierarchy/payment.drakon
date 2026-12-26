@@ -1,0 +1,119 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Управление оплатой"
+        },
+        "3": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: TRY",
+            "one": "1"
+        },
+        "4": {
+            "type": "case",
+            "style": "",
+            "content": "NEW",
+            "one": "3",
+            "two": "12"
+        },
+        "5": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: PAID",
+            "one": "1"
+        },
+        "6": {
+            "type": "action",
+            "style": "",
+            "content": "Подтвердить платёж",
+            "one": "5"
+        },
+        "7": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: TRY",
+            "one": "1"
+        },
+        "8": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: FAILED",
+            "one": "1"
+        },
+        "9": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Остались попытки?",
+            "one": "7",
+            "two": "8"
+        },
+        "10": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Ответ успешен?",
+            "one": "6",
+            "two": "9"
+        },
+        "11": {
+            "type": "action",
+            "style": "",
+            "content": "Записать попытку",
+            "one": "10"
+        },
+        "12": {
+            "type": "case",
+            "style": "",
+            "content": "TRY",
+            "one": "11",
+            "two": "14"
+        },
+        "13": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: paid",
+            "one": "1"
+        },
+        "14": {
+            "type": "case",
+            "style": "",
+            "content": "PAID",
+            "one": "13",
+            "two": "16"
+        },
+        "15": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: failed",
+            "one": "1"
+        },
+        "16": {
+            "type": "case",
+            "style": "",
+            "content": "FAILED",
+            "one": "15"
+        },
+        "17": {
+            "type": "select",
+            "style": "",
+            "content": "Управляющее состояние",
+            "one": "4"
+        },
+        "18": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "17"
+        }
+    },
+    "style": "",
+    "name": "Управление оплатой"
+}

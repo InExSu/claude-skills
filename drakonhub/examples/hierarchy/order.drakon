@@ -1,0 +1,143 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Управление заказом"
+        },
+        "3": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: CHECKING",
+            "one": "1"
+        },
+        "4": {
+            "type": "action",
+            "style": "",
+            "content": "Принять заказ",
+            "one": "3"
+        },
+        "5": {
+            "type": "case",
+            "style": "",
+            "content": "NEW",
+            "one": "4",
+            "two": "10"
+        },
+        "6": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: SHIP",
+            "one": "1"
+        },
+        "7": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: REJECT",
+            "one": "1"
+        },
+        "8": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Подготовка успешна?",
+            "one": "6",
+            "two": "7"
+        },
+        "9": {
+            "type": "insertion",
+            "style": "",
+            "content": "fulfillment",
+            "one": "8"
+        },
+        "10": {
+            "type": "case",
+            "style": "",
+            "content": "CHECKING",
+            "one": "9",
+            "two": "13"
+        },
+        "11": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: SUCCESS",
+            "one": "1"
+        },
+        "12": {
+            "type": "action",
+            "style": "",
+            "content": "Оформить доставку",
+            "one": "11"
+        },
+        "13": {
+            "type": "case",
+            "style": "",
+            "content": "SHIP",
+            "one": "12",
+            "two": "16"
+        },
+        "14": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: FAILURE",
+            "one": "1"
+        },
+        "15": {
+            "type": "action",
+            "style": "",
+            "content": "Отправить отказ",
+            "one": "14"
+        },
+        "16": {
+            "type": "case",
+            "style": "",
+            "content": "REJECT",
+            "one": "15",
+            "two": "18"
+        },
+        "17": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: shipped",
+            "one": "1"
+        },
+        "18": {
+            "type": "case",
+            "style": "",
+            "content": "SUCCESS",
+            "one": "17",
+            "two": "20"
+        },
+        "19": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: rejected",
+            "one": "1"
+        },
+        "20": {
+            "type": "case",
+            "style": "",
+            "content": "FAILURE",
+            "one": "19"
+        },
+        "21": {
+            "type": "select",
+            "style": "",
+            "content": "Управляющее состояние",
+            "one": "5"
+        },
+        "22": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "21"
+        }
+    },
+    "style": "",
+    "name": "Управление заказом"
+}

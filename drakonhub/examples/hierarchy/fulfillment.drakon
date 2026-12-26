@@ -1,0 +1,138 @@
+{
+    "type": "drakon",
+    "items": {
+        "1": {
+            "type": "end",
+            "style": ""
+        },
+        "2": {
+            "type": "header",
+            "style": "",
+            "content": "Управление подготовкой"
+        },
+        "3": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: PAYMENT",
+            "one": "1"
+        },
+        "4": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: FAILURE",
+            "one": "1"
+        },
+        "5": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Товар зарезервирован?",
+            "one": "3",
+            "two": "4"
+        },
+        "6": {
+            "type": "insertion",
+            "style": "",
+            "content": "stock",
+            "one": "5"
+        },
+        "7": {
+            "type": "case",
+            "style": "",
+            "content": "NEW",
+            "one": "6",
+            "two": "12"
+        },
+        "8": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: SUCCESS",
+            "one": "1"
+        },
+        "9": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: CANCEL",
+            "one": "1"
+        },
+        "10": {
+            "type": "question",
+            "style": "",
+            "flag1": 1,
+            "content": "Платёж подтверждён?",
+            "one": "8",
+            "two": "9"
+        },
+        "11": {
+            "type": "insertion",
+            "style": "",
+            "content": "payment",
+            "one": "10"
+        },
+        "12": {
+            "type": "case",
+            "style": "",
+            "content": "PAYMENT",
+            "one": "11",
+            "two": "15"
+        },
+        "13": {
+            "type": "action",
+            "style": "",
+            "content": "Переход: FAILURE",
+            "one": "1"
+        },
+        "14": {
+            "type": "action",
+            "style": "",
+            "content": "Снять резерв",
+            "one": "13"
+        },
+        "15": {
+            "type": "case",
+            "style": "",
+            "content": "CANCEL",
+            "one": "14",
+            "two": "17"
+        },
+        "16": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: ready",
+            "one": "1"
+        },
+        "17": {
+            "type": "case",
+            "style": "",
+            "content": "SUCCESS",
+            "one": "16",
+            "two": "19"
+        },
+        "18": {
+            "type": "action",
+            "style": "",
+            "content": "Итог: rejected",
+            "one": "1"
+        },
+        "19": {
+            "type": "case",
+            "style": "",
+            "content": "FAILURE",
+            "one": "18"
+        },
+        "20": {
+            "type": "select",
+            "style": "",
+            "content": "Управляющее состояние",
+            "one": "7"
+        },
+        "21": {
+            "type": "branch",
+            "style": "",
+            "branchId": 0,
+            "one": "20"
+        }
+    },
+    "style": "",
+    "name": "Управление подготовкой"
+}

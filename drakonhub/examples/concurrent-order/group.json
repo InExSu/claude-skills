@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "coordinator": "order",
+  "workers": ["stock", "payment"],
+  "domains": {"available": [false, true], "responses": [[], [true], [false, true], [false, false]]},
+  "shared": {
+    "reserved": {"owner": "stock", "slot": "reserved"},
+    "charged": {"owner": "payment", "slot": "charged"},
+    "released": {"owner": "order", "slot": "released"},
+    "refunded": {"owner": "order", "slot": "refunded"}
+  },
+  "bindings": {
+    "order": {"reserved": {"shared": "reserved"}, "charged": {"shared": "charged"}},
+    "stock": {"available": {"input": "available"}},
+    "payment": {"responses": {"input": "responses"}}
+  },
+  "resultReads": {"order": ["stock", "payment"]},
+  "waitModes": {"order": ["WAIT"]},
+  "invariants": {
+    "Доставка только после двух успешных результатов": ["or", ["eq", ["count", "$events", "ship"], 0], ["and", ["eq", ["at", ["at", "$results", "stock", ["lit", {}]], "outcome", null], "reserved"], ["eq", ["at", ["at", "$results", "payment", ["lit", {}]], "outcome", null], "paid"]]],
+    "Ни один эффект не выполняется дважды": ["and", ["le", ["count", "$events", "reserve"], 1], ["le", ["count", "$events", "paid"], 1], ["le", ["count", "$events", "ship"], 1], ["le", ["count", "$events", "release"], 1], ["le", ["count", "$events", "refund"], 1]],
+    "Компенсация только созданного эффекта": ["and", ["le", ["count", "$events", "release"], ["count", "$events", "reserve"]], ["le", ["count", "$events", "refund"], ["count", "$events", "paid"]]]
+  },
+  "post": {
+    "Отмена не оставляет резерв или списание": ["or", ["ne", ["at", ["at", "$results", "order"], "outcome"], "cancelled"], ["and", ["eq", ["at", "$shared", "reserved"], ["at", "$shared", "released"]], ["eq", ["at", "$shared", "charged"], ["at", "$shared", "refunded"]]]],
+    "Успех не компенсирован": ["or", ["ne", ["at", ["at", "$results", "order"], "outcome"], "shipped"], ["and", ["eq", ["count", "$events", "ship"], 1], ["eq", ["count", "$events", "refund"], 0], ["eq", ["count", "$events", "release"], 0]]]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "initialMode": "NEW",
+  "inputs": {"available": "bool", "responses": "list"},
+  "data": {},
+  "calls": {"stock": {"machine": "stock", "args": {"available": "$available"}}, "payment": {"machine": "payment", "args": {"responses": "$responses"}}},
+  "rules": {
+    "Товар зарезервирован?": {"test": ["eq", ["at", ["at", "$results", "stock"], "outcome"], "reserved"]},
+    "Платёж подтверждён?": {"test": ["eq", ["at", ["at", "$results", "payment"], "outcome"], "paid"]},
+    "Снять резерв": {"emit": "release"}
+  },
+  "invariants": {"Резерв снимается только после его создания": ["le", ["count", "$events", "release"], ["count", "$events", "reserve"]]},
+  "post": {"Успех требует резерва и оплаты": ["or", ["ne", "$mode", "SUCCESS"], ["and", ["eq", ["count", "$events", "reserve"], 1], ["eq", ["count", "$events", "paid"], 1]]]}
+}
