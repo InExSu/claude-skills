@@ -124,3 +124,29 @@ jobs:
           test -s /tmp/order-state.mmd
           head -1 /tmp/oauth2-flow.mmd | grep -q sequenceDiagram
           head -1 /tmp/order-state.mmd | grep -q stateDiagram-v2
+
+  drakon-4-code-hierarchy:
+    name: drakon-4-code hierarchical JavaScript generation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Check generated hierarchy against source
+        run: python3 drakon-4-code/scripts/compile_hierarchy_js.py drakonhub/examples/hierarchy/hierarchy.json drakon-4-code/examples/hierarchy-js/generated/machines.mjs --check
+
+      - name: Run independent CLI, interpreter parity and mutations
+        run: python3 drakon-4-code/examples/hierarchy-js/verify.py
