@@ -5,6 +5,7 @@ import json
 import operator
 import re
 
+from drakon_parallel import o_forks_get
 from drakon_format import check_drakon, s_loop_end_find
 
 
@@ -198,12 +199,13 @@ class Graph:
                 self.o_cases[s_id] = a_cases_get(self.o_nodes, o_node["one"])
                 a_labels = self.o_cases[s_id]
             elif s_kind in a_actions or s_kind in (
-                    "case", "branch", "end", "loopend", "comment", "header", "callout",
+                    "parbegin", "parend", "case", "branch", "end", "loopend", "comment", "header", "callout",
                     "duration", "params", "drakon-image", "arrow-loop"):
                 continue
             else:
                 raise ValueError(f"Узел {s_id}: семантика {s_kind} не поддерживается")
             self.a_outcomes.update((s_id, s) for s in a_labels)
+        self.o_forks = o_forks_get(self.o_nodes, self.o_pairs)
 
 
 def o_rules_create(o_graph, o_model):
