@@ -70,6 +70,58 @@ class Verify(unittest.TestCase):
         self.assertEqual(r_map.returncode, 2)
         self.assertFalse(r_map.stdout)
 
+    def r_Audit_Process(self, *a_args):
+        return subprocess.run(
+            [sys.executable, str(COMPILER.with_name('hierarchy_audit.py')),
+             str(self.manifest), *a_args], capture_output=True, text=True)
+
+    def test_transition_inputs(self):
+        self.generate()
+        sys.path.insert(0, str(COMPILER.parent))
+        from hierarchy_audit import a_Coverage_Get
+        r_report = self.r_Audit_Process()
+        self.assertEqual(r_report.returncode, 0, r_report.stderr)
+        o_report = json.loads(r_report.stdout)
+        self.assertEqual(o_report['a_Review'], [['transit', 'payment', 'NEW']])
+        self.assertEqual(o_report['i_Runs'], 10)
+        self.assertEqual(o_report['i_Total'], 57)
+        self.assertEqual(o_report['a_Missing'], [])
+        a_seen = set()
+        for o_test in o_report['a_Tests']:
+            r_run = self.run_js(o_test['o_Input'])
+            self.assertEqual(r_run['status'], 'ok')
+            a_hits = a_Coverage_Get(r_run['trace'])
+            self.assertEqual(set(map(tuple, o_test['a_New'])), a_hits - a_seen)
+            a_seen.update(a_hits)
+        self.assertEqual(len(a_seen), 57)
+        self.assertIn('m_order --> m_fulfillment', self.r_map_Get('--mermaid').stdout)
+
+    def test_audit_bounds_and_missing(self):
+        for s_limit in ('--max-runs', '--max-steps'):
+            r_report = self.r_Audit_Process(s_limit, '1')
+            self.assertEqual(r_report.returncode, 3)
+            self.assertEqual(json.loads(r_report.stdout)['s_Status'], 'incomplete')
+        o_manifest = json.loads(self.manifest.read_text())
+        o_manifest['domains']['available'] = [False]
+        self.manifest.write_text(json.dumps(o_manifest))
+        r_report = self.r_Audit_Process()
+        self.assertEqual(r_report.returncode, 1)
+        self.assertIn(['payment', 'mode', 'TRY'], json.loads(r_report.stdout)['a_Missing'])
+
+    def test_audit_equivalent_arms(self):
+        self.scheme('stock', lambda s_text: s_text.replace(
+            'Переход: MISSING', 'Создать резерв\n          Переход: RESERVED').replace(
+            '    = MISSING\n      Итог: missing', ''))
+        self.model('stock', lambda o_model: o_model.update(invariants={'always': True}))
+        r_report = self.r_Audit_Process()
+        self.assertEqual(r_report.returncode, 1, r_report.stderr)
+        self.assertTrue(any(a_item[:2] == ['same-arms','stock']
+                            for a_item in json.loads(r_report.stdout)['a_Review']))
+
+    def test_mismatched_child_input(self):
+        self.model('order', lambda o_model: o_model['calls']['fulfillment']['args'].update(available='$responses'))
+        self.assertIn('expected bool', self.build().stderr)
+
     def build(self,check=False):
         return subprocess.run([sys.executable,str(COMPILER),str(self.manifest),str(self.output)]+(['--check'] if check else []),capture_output=True,text=True)
 
