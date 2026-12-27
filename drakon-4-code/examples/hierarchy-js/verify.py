@@ -35,6 +35,41 @@ class Verify(unittest.TestCase):
         self.output=self.folder/'generated'/'machines.mjs'
         shutil.copy(HERE/'cli.mjs',self.folder/'cli.mjs')
 
+    def r_map_Get(self, *a_args):
+        return subprocess.run(
+            [sys.executable, str(COMPILER.with_name('hierarchy_map.py')),
+             str(self.manifest), *a_args], capture_output=True, text=True)
+
+    def test_map_contract(self):
+        r_map = self.r_map_Get('--max-depth', '3')
+        self.assertEqual(r_map.returncode, 0, r_map.stderr)
+        self.assertIn('order → fulfillment → payment', r_map.stdout)
+        self.assertIn('payment: NEW → TRY', r_map.stdout)
+        self.assertNotIn('order: NEW → CHECKING', r_map.stdout)
+        self.assertEqual(self.r_map_Get('--max-depth', '2').returncode, 1)
+        self.assertEqual(self.r_map_Get('--max-depth', '0').returncode, 2)
+        r_focus = self.r_map_Get('--focus', 'fulfillment')
+        self.assertIn('CANCEL', r_focus.stdout)
+        self.assertNotIn('NEW → TRY', r_focus.stdout)
+        self.assertEqual(self.r_map_Get('--focus', 'unknown').returncode, 2)
+
+    def test_map_shared_child(self):
+        self.scheme('order', lambda s_text: s_text.replace(
+            '+ fulfillment', '+ early\n      + fulfillment'))
+        self.model('order', lambda o_model: o_model['calls'].update(
+            early={'machine': 'payment', 'args': {'responses': '$responses'}}))
+        r_map = self.r_map_Get('--max-depth', '2')
+        self.assertEqual(r_map.returncode, 1, r_map.stderr)
+        self.assertIn('order → fulfillment → payment', r_map.stdout)
+        self.assertIn('early → payment', r_map.stdout)
+        self.assertEqual(r_map.stdout.count('payment: NEW → TRY'), 1)
+
+    def test_map_rejects_drift(self):
+        (self.source/'payment.dsl').write_text('# drift')
+        r_map = self.r_map_Get()
+        self.assertEqual(r_map.returncode, 2)
+        self.assertFalse(r_map.stdout)
+
     def build(self,check=False):
         return subprocess.run([sys.executable,str(COMPILER),str(self.manifest),str(self.output)]+(['--check'] if check else []),capture_output=True,text=True)
 
