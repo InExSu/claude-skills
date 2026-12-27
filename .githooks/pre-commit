@@ -31,4 +31,7 @@ done
 echo "→ быстрый силуэт drakon-silhouette"
 python3 drakon-silhouette/tests/test_sil.py > /dev/null
 
+echo "→ проверка модели spec-first-engineering"
+python3 spec-first-engineering/scripts/check_demo_model.py > /dev/null
+
 echo "✓ проверки прошли"

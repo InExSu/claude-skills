@@ -4,7 +4,7 @@
 
 **Коллекция [Agent Skills](https://agentskills.io) для AI-агентов** — стандарты кода, дисциплина тестирования, архитектурные паттерны, проектирование агентов и инструменты для диаграмм DRAKON. Подходит любому агенту, реализующему открытый стандарт, в том числе [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-32-blue?style=flat-square)](#-каталог-скиллов)
+[![Skills](https://img.shields.io/badge/%D1%81%D0%BA%D0%B8%D0%BB%D0%BB%D0%BE%D0%B2-33-blue?style=flat-square)](#-каталог-скиллов)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-под-микроскопом)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-каталог-скиллов)
@@ -79,6 +79,7 @@ flowchart LR
 |---|---|
 | **[rwd-chain](rwd-chain/SKILL.md)** | Паттерн конвейера на JavaScript: каждый шаг — декорируемая функция над общим мутабельным `NS_Container`; если шаг выставил `s_Error`, цепочка останавливается. Поля для профилирования и логирования встроены. |
 | **[spec-driven-dev](spec-driven-dev/SKILL.md)** | Спецификация первична, потом тесты, потом код. Глубина по риску (мини-спека для утилит, полная + защита данных для записи вовне). Каждое требование трассируется до теста. Антипаттерны запрещены явно. |
+| **[spec-first-engineering](spec-first-engineering/SKILL.md)** | Проектирование, изменение и проверка систем от семантики домена, контрактов и иерархических машин состояний. Глубина по риску — от одного регрессионного теста до model checking; есть исполняемый пример ограниченной проверки модели с мутационными проверками. |
 | **[gauntlet-loop](gauntlet-loop/SKILL.md)** | Цель + планка → мелкие части → builder строит → независимый critic сравнивает → починка → повтор. Без фиксированного числа раундов. Critic не имеет памяти рассуждений builder. *(метод, не код-скилл)* |
 
 ### 🎯 Промптинг и ревью
@@ -191,6 +192,10 @@ claude-skills/
 ├── spaghetti-rwd/SKILL.md
 ├── spec-driven-dev/
 │   └── SKILL.md
+├── spec-first-engineering/
+│   ├── SKILL.md
+│   ├── references/{mathematics,workflow}.md
+│   └── scripts/check_demo_model.py
 ├── state-machine-if-improves-understanding/SKILL.md
 ├── tdd-bugfix/SKILL.md
 └── token-economy/SKILL.md
@@ -274,6 +279,7 @@ python3 scripts/drakon_render.py svg templates/silhouette.drakon /tmp/out.svg
 python3 scripts/drakon_render.py mermaid templates/silhouette.drakon /tmp/out.mmd
 cd ..
 python3 drakon-silhouette/tests/test_sil.py
+python3 spec-first-engineering/scripts/check_demo_model.py
 ```
 
 ### Хук перед коммитом (рекомендуется)

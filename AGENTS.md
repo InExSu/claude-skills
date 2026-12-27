@@ -31,6 +31,9 @@
   библиотеку (`json`, `re`, `sys`, `textwrap`); сетевых запросов нет.
   `drakon-silhouette` — быстрый силуэт по Шалыто: компилятор на чистом Python,
   без Node/Playwright; регрессы: `python3 drakon-silhouette/tests/test_sil.py`.
+  `spec-first-engineering` — исполняемый пример ограниченной проверки модели:
+  `python3 spec-first-engineering/scripts/check_demo_model.py` (только стандартная
+  библиотека; проверяет 7 safety-предикатов и ловит 3 внесённых дефекта).
   Проверки:
   `python3 scripts/drakon_tool.py check templates/choice-and-loop.drakon`,
   `python3 scripts/drakon_dsl.py roundtrip templates/minimal.drakon`,
@@ -48,7 +51,7 @@ Testing: `tdd-bugfix`, `quality-tests`, `self-test-design`, `game-ui-probe`, `pr
 Architecture: `pure-functions`, `if-condition-refactor`, `noosphere`,
 `state-machine-if-improves-understanding`, `spaghetti-rwd`. Naming: `hungarian-notation`
 (opt-in), `constant-naming-convention`, `explicit-boolean-returns`, `token-economy`.
-Pipelines & process: `rwd-chain`, `spec-driven-dev`, `gauntlet-loop`.
+Pipelines & process: `rwd-chain`, `spec-driven-dev`, `spec-first-engineering`, `gauntlet-loop`.
 Prompting & review: `altitude-prompt`, `depth-prompt`, `range-prompt`,
 `drift-check`, `elephant-goldfish-review`. Session cost: `agent-token-budget`.
 Agents & diagrams: `ru-psychoagent`, `orca-ade`, `drakonhub` (DSL → JSON-диаграмма ДРАКОН,

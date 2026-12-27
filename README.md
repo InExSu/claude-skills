@@ -4,7 +4,7 @@
 
 **A curated collection of [Agent Skills](https://agentskills.io) for AI agents** — coding standards, testing discipline, architecture patterns, agent design and DRAKON diagram tooling. They work with any agent that implements the open standard, including [Claude Code](https://claude.com/claude-code).
 
-[![Skills](https://img.shields.io/badge/skills-32-blue?style=flat-square)](#-skill-catalog)
+[![Skills](https://img.shields.io/badge/skills-33-blue?style=flat-square)](#-skill-catalog)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-D97757?style=flat-square)](https://agentskills.io)
 [![Python](https://img.shields.io/badge/python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)](#-drakonhub-spotlight)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#-skill-catalog)
@@ -79,6 +79,7 @@ flowchart LR
 |---|---|
 | **[rwd-chain](rwd-chain/SKILL.md)** | JavaScript pipeline pattern: each step is a decorated function over a shared mutable `NS_Container`; any step setting `s_Error` halts the chain. Built-in profiling and logging fields. |
 | **[spec-driven-dev](spec-driven-dev/SKILL.md)** | Specification first, then tests, then code. Risk-calibrated depth (mini-spec for utilities, full spec + data-protection for writes). Every requirement traceable to a test. Anti-patterns explicitly forbidden. |
+| **[spec-first-engineering](spec-first-engineering/SKILL.md)** | Design, change and verify systems from domain semantics, contracts and hierarchical state machines. Risk-scaled rigor from a single regression test to model checking; includes a runnable bounded model-checking demo with mutation checks. |
 | **[gauntlet-loop](gauntlet-loop/SKILL.md)** | Goal + bar → small parts → builder builds → independent critic compares → fix → repeat. No fixed round count. The critic has no memory of the builder's reasoning. *(method, not a code skill)* |
 
 ### 🎯 Prompting & review
@@ -189,6 +190,10 @@ claude-skills/
 ├── spaghetti-rwd/SKILL.md
 ├── spec-driven-dev/
 │   └── SKILL.md
+├── spec-first-engineering/
+│   ├── SKILL.md
+│   ├── references/{mathematics,workflow}.md
+│   └── scripts/check_demo_model.py
 ├── state-machine-if-improves-understanding/SKILL.md
 ├── tdd-bugfix/SKILL.md
 └── token-economy/SKILL.md
@@ -272,6 +277,7 @@ python3 scripts/drakon_render.py svg templates/silhouette.drakon /tmp/out.svg
 python3 scripts/drakon_render.py mermaid templates/silhouette.drakon /tmp/out.mmd
 cd ..
 python3 drakon-silhouette/tests/test_sil.py
+python3 spec-first-engineering/scripts/check_demo_model.py
 ```
 
 ### Pre-commit hook (recommended)
