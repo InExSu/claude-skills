@@ -108,10 +108,35 @@ def compile_machine(m):
     return '\n'.join(lines)
 
 
+def v_Contracts_Validate(o_hierarchy):
+    """Reject provable mismatches. Computed values retain runtime checks."""
+    from drakon_hierarchy import TYPES
+    o_types = {c_type: s_name for s_name, c_type in TYPES.items()}
+    for o_machine in o_hierarchy.machines.values():
+        o_fields = {s_name: o_types[type(m_value)] for s_name, m_value in o_machine.initial.items()}
+        o_fields.update(o_machine.inputs)
+        o_fields.update(mode='str', results='object', events='list')
+        for s_label, o_call in o_machine.calls.items():
+            o_child = o_hierarchy.machines[o_call['machine']]
+            for s_key, m_arg in o_call.get('args', {}).items():
+                if isinstance(m_arg, str) and m_arg.startswith('$'):
+                    s_kind = o_fields[m_arg[1:]]
+                elif isinstance(m_arg, list):
+                    if m_arg[0] != 'lit':
+                        continue
+                    s_kind = o_types[type(m_arg[1])]
+                else:
+                    s_kind = o_types[type(m_arg)]
+                s_expected = o_child.inputs[s_key]
+                if s_kind != s_expected:
+                    raise ValueError(f'{o_machine.name}/{s_label}/{s_key}: expected {s_expected}, got {s_kind}')
+
+
 def generate(manifest, hub):
     sys.path.insert(0, str(hub/'scripts'))
     from drakon_hierarchy import Hierarchy
     h=Hierarchy(manifest)
+    v_Contracts_Validate(h)
     # Digest binds every actual native graph and executable sidecar; validated DSL
     # must round-trip exactly. Domains only define the finite verification set.
     sources={name:{'nodes':m.nodes,'model':m.model} for name,m in h.machines.items()}

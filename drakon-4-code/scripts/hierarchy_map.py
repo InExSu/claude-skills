@@ -57,6 +57,7 @@ def i_cli_Process():
     o_parser.add_argument('manifest', type=Path)
     o_default = Path(__file__).resolve().parents[2] / 'drakonhub'
     o_parser.add_argument('--hub', type=Path, default=Path(os.environ.get('DRAKONHUB_DIR', o_default)))
+    o_parser.add_argument('--mermaid', action='store_true', help='Mermaid flowchart')
     o_parser.add_argument('--focus', default='', help='Одна машина и её прямые вызовы')
     o_parser.add_argument('--max-depth', type=int, help='Предел для всей иерархии, корень = 1')
     o_args = o_parser.parse_args()
@@ -72,8 +73,17 @@ def i_cli_Process():
         a_lines = a_map_Format(o_hierarchy, o_args.focus, GOTO)
     except (ValueError, OSError, ImportError, TypeError, KeyError, IndexError, RecursionError) as o_error:
         o_parser.error(str(o_error))
-    print(f'Глубина {len(a_path)}: ' + ' → '.join(a_path))
-    print(*a_lines, sep='\n')
+    if o_args.mermaid:
+        print('flowchart TD')
+        for s_name, o_machine in o_hierarchy.machines.items():
+            if o_args.focus and s_name != o_args.focus:
+                continue
+            print(f'    m_{s_name}["{s_name}"]')
+            for s_child in sorted({o_call['machine'] for o_call in o_machine.calls.values()}):
+                print(f'    m_{s_name} --> m_{s_child}["{s_child}"]')
+    else:
+        print(f'Глубина {len(a_path)}: ' + ' → '.join(a_path))
+        print(*a_lines, sep='\n')
     if o_args.max_depth and len(a_path) > o_args.max_depth:
         print(f'Превышен предел глубины {o_args.max_depth}', file=sys.stderr)
         return 1
