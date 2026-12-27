@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Репозиторий архивный.** Дальнейшее развитие системы навыков ведётся в [AI-Agent-Skill-System-for-Software-Design](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design). Этот репозиторий сохраняется для истории и совместимости.
+
 <div align="center">
 
 # 🧠 Скиллы для AI-агентов
@@ -13,7 +16,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/InExSu/claude-skills?style=flat-square)](https://github.com/InExSu/claude-skills/commits/master)
 [![Commit activity](https://img.shields.io/github/commit-activity/y/InExSu/claude-skills?style=flat-square)](https://github.com/InExSu/claude-skills/commits/master)
 [![Repo size](https://img.shields.io/github/repo-size/InExSu/claude-skills?style=flat-square)](https://github.com/InExSu/claude-skills)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.ru.md)
+[![Archived](https://img.shields.io/badge/status-archived-lightgrey?style=flat-square)](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design)
 [![CI](https://github.com/InExSu/claude-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/InExSu/claude-skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-green?style=flat-square)](LICENSE)
 
